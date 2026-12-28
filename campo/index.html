@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SAR Campo</title>
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SAR Campo">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono-180.png">
+<link rel="apple-touch-icon" href="icono-180.png">
+<script>try{if(localStorage.getItem('campo-tema')==='oscuro'){document.documentElement.dataset.tema='oscuro';document.querySelector('meta[name=theme-color]').content='#151e2d'}}catch(e){}</script>
+<style>
+/* Pantalla del operador: mapa a pantalla completa, acciones grandes abajo, al alcance del pulgar. La letra, el logo, las calles y los lugares de ayuda son los de ../coe/ y quedan guardados en el teléfono (sw.js).
+   Colores y estilo: los mismos de la pantalla del COE y del monitor del SAR. */
+@font-face{font-family:Inter;src:url(../coe/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{
+  --bg:#eef2f7;--panel:#fff;--ink:#0f1b2d;--muted:#48566a;--line:#cdd6e1;--borde:#7f8da1;--accent:#002886;--on-accent:#fff;
+  --alta:#c21a1a;--media:#985500;--baja:#2b5fa8;--ok:#1f7a4d;--area:#1f3fbf;--rio:#0b7a8a;--ambar:#e0a100;
+  --m-tierra:#f3f6f9;--m-agua:#b3cfe6;--m-parque:#dbe9de;--m-borde:#d2dae3;--m-calle:#fff;--m-av:#fff;--m-av-b:#b2bdca;--m-ruta:#d5dce5;--m-ruta-b:#8894a5;--m-via:#7a8798;--m-txt:#3f4b5c;--m-halo:#fff;
+  --reposo:0 1px 2px rgba(0,30,90,.08),0 4px 14px -6px rgba(0,30,90,.22);--flota:0 4px 10px rgba(0,20,60,.14),0 18px 40px -10px rgba(0,20,60,.42);
+}
+:root[data-tema=oscuro]{
+  color-scheme:dark;--bg:#0d1420;--panel:#151e2d;--ink:#eef2f7;--muted:#a3b0c2;--line:#324056;--borde:#74839a;--accent:#c5d6ff;--on-accent:#0a1c4a;
+  --alta:#ff8080;--media:#f2b441;--baja:#8ab4f8;--ok:#3fcf9c;--area:#8fa6ff;--rio:#45b5c6;--ambar:#f2b441;
+  --m-tierra:#172030;--m-agua:#23466a;--m-parque:#1f362f;--m-borde:#0d1420;--m-calle:#414d61;--m-av:#5c697e;--m-av-b:#0d1420;--m-ruta:#8290a6;--m-ruta-b:#0d1420;--m-via:#8b98ac;--m-txt:#d3dbe6;--m-halo:#0d1420;
+  --reposo:0 1px 3px rgba(0,0,0,.5);--flota:0 10px 34px rgba(0,0,0,.6);
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1,h2,h3,p{margin:0}
+[hidden]{display:none!important}
+
+#app{height:100vh;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr) auto / minmax(0,1fr);padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.cab{display:flex;align-items:center;gap:8px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px 12px;background:var(--panel);border-bottom:1px solid var(--line)}
+.cab .quien{flex:1;min-width:0}
+.cab .quien b,.cab .quien span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cab .quien b{font-size:16px;line-height:1.2}
+.cab .quien span{font-size:13px;color:var(--muted)}
+.cab button{flex:none;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:4px 12px;font-size:14px;font-weight:600}
+.prueba{background:#dfe6ef;color:#0f1b2d;font-size:13px;font-weight:600;text-align:center;padding:4px 8px}
+.mapa{position:relative;overflow:hidden;background:var(--m-tierra);touch-action:none;user-select:none;-webkit-user-select:none}
+.mapa>svg{display:block;width:100%;height:100%}
+.gps{position:absolute;left:8px;top:8px;max-width:calc(100% - 16px);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font-size:14px;font-weight:600;text-align:left}
+.gps i{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--muted);margin-right:7px}
+.gps.ok i{background:var(--ok)}.gps.mal i{background:var(--alta)}.gps.media i{background:var(--media)}
+.zoom{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:8px}
+.zoom button{width:48px;height:48px;border-radius:8px;border:1px solid var(--line);background:var(--panel);font-size:24px;font-weight:600;line-height:1;padding:0;display:grid;place-items:center}
+.zoom svg{width:24px;height:24px}
+.info{position:absolute;left:8px;bottom:6px;pointer-events:none;display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.norte{display:flex;align-items:center;gap:3px;font-size:13px;font-weight:700;background:var(--panel);border-radius:8px;padding:2px 8px 2px 4px;margin-bottom:12px}
+.norte svg{width:20px;height:20px}
+.escala{border:2px solid var(--ink);border-top:0;height:7px;position:relative}
+.escala span{position:absolute;bottom:5px;left:0;white-space:nowrap;font-size:12px;font-weight:700;text-shadow:0 0 3px var(--m-halo),0 0 3px var(--m-halo),0 0 3px var(--m-halo)}
+.attr{font-size:10px;color:var(--m-txt)}
+.mapa>.mira{position:absolute;left:50%;top:50%;width:56px;height:56px;margin:-28px 0 0 -28px;pointer-events:none;color:var(--alta)}
+
+.barra{background:var(--panel);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom));display:grid;gap:8px}
+.barra p{font-size:15px;font-weight:600}
+.fila{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.b{min-height:52px;border-radius:8px;border:2px solid var(--line);background:var(--bg);font-weight:600;font-size:15px;line-height:1.15;padding:6px 8px}
+.b.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.b.grande{min-height:60px;font-size:19px;width:100%}
+.b.tarea{text-align:left;font-weight:400;padding:6px 14px}.b.tarea b,.b.tarea span{display:block}.b.tarea.falta{border-color:var(--alta)}.b.tarea.falta b{color:var(--alta)}
+.b:disabled{opacity:.45;cursor:default}
+
+.hoja{position:fixed;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.hoja header{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.hoja header h2{outline:none;flex:1;font-size:20px;line-height:1.2}
+.hoja header .b{min-height:44px;font-size:15px;padding:4px 14px}
+.cuerpo{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 24px;overscroll-behavior:contain}
+.cuerpo>*{max-width:620px;margin-left:auto;margin-right:auto}
+.pie{background:var(--panel);border-top:1px solid var(--line);padding:8px 16px calc(8px + env(safe-area-inset-bottom))}
+.pie>*{max-width:620px;margin:0 auto;display:block}
+.pie p{font-size:14px;color:var(--muted);margin-bottom:6px}
+.cuerpo label,.cuerpo h3{display:block;font-size:15px;font-weight:700;margin-top:18px;margin-bottom:6px}
+.cuerpo h3:first-child,.cuerpo label:first-child{margin-top:0}
+.cuerpo input[type=text],.cuerpo textarea,.cuerpo select{display:block;width:100%;font-size:17px;min-height:50px;border:2px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 12px}
+.cuerpo textarea{min-height:92px;resize:vertical;display:block}
+.txt{color:var(--muted);font-size:15px;margin-bottom:10px}
+.tipos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tipos button{min-height:92px;border:2px solid var(--line);border-radius:10px;background:var(--panel);font-weight:600;font-size:16px;line-height:1.2;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:8px}
+.tipos svg{width:32px;height:32px}
+.op{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px}
+.op button,.marcas button{min-height:54px;border:2px solid var(--line);border-radius:8px;background:var(--panel);font-weight:600;font-size:16px}
+.op button[aria-pressed=true]{background:var(--c);border-color:var(--c);color:var(--panel)}
+.marcas{display:grid;gap:8px}
+.marcas button{text-align:left;padding:6px 14px}
+.marcas button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:var(--bg)}
+.cant{display:grid;grid-template-columns:60px minmax(0,1fr) 60px;gap:8px;align-items:center;text-align:center}
+.cant b{font-size:22px;font-variant-numeric:tabular-nums}
+.b.urge{border-color:var(--alta);color:var(--alta)}
+.radio{background:var(--alta);color:var(--panel);border-radius:8px;padding:10px 14px;font-weight:600;margin-bottom:12px}
+.lugar{border:2px solid var(--line);border-radius:8px;background:var(--panel);padding:10px 12px;display:grid;gap:8px}
+.lugar.falta{border-color:var(--alta)}
+.item{display:block;width:100%;text-align:left;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px;min-height:56px}
+.item b,.item span{display:block}
+.item span{font-size:14px;color:var(--muted)}
+.item .est{color:var(--ink);font-weight:600}
+.paso{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.paso i{font-style:normal;font-weight:700;font-size:18px;line-height:1.3}
+.paso.si i{color:var(--ok)}.paso.no i{color:var(--media)}
+.paso span{display:block;font-size:14px;color:var(--muted)}
+.pila{display:grid;gap:8px;margin-top:14px}
+.aviso{position:fixed;z-index:9;left:8px;right:8px;bottom:calc(var(--barra,150px) + 8px);display:flex;justify-content:center;pointer-events:none}
+.aviso div{pointer-events:auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 8px 8px 14px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:10px;max-width:560px;min-height:52px}
+.aviso.error div{background:var(--alta);color:var(--panel)}
+.aviso button{background:none;border:2px solid currentColor;border-radius:6px;min-height:44px;padding:4px 12px;font-weight:700;color:inherit}
+
+/* mapa */
+.agua{fill:var(--m-agua)}.parque{fill:var(--m-parque)}.canal{fill:none;stroke:var(--m-agua);stroke-width:max(calc(var(--k)*1px),1.2px)}
+.c,.cb{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.cb.minor{stroke:var(--m-borde);stroke-width:max(calc(var(--k)*1.5px),2.6px)}.c.minor{stroke:var(--m-calle);stroke-width:max(calc(var(--k)*.8px),1.7px)}
+.cb.main{stroke:var(--m-av-b);stroke-width:max(calc(var(--k)*3px),4.4px)}.c.main{stroke:var(--m-av);stroke-width:max(calc(var(--k)*1.9px),3.2px)}
+.cb.mw{stroke:var(--m-ruta-b);stroke-width:max(calc(var(--k)*4.2px),6.4px)}.c.mw{stroke:var(--m-ruta);stroke-width:max(calc(var(--k)*2.8px),4.8px)}
+.via{fill:none;stroke:var(--m-via);stroke-width:2;stroke-dasharray:6 5;vector-effect:non-scaling-stroke}
+.calle{font-size:12px;font-weight:500;fill:var(--m-txt);paint-order:stroke;stroke:var(--m-halo);stroke-width:3px;text-anchor:middle;dominant-baseline:central}
+.area{fill:var(--area);fill-opacity:.07;stroke:var(--area);stroke-width:3.5;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.mk text{font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.mk .nom{font-size:12px;fill:var(--m-txt);paint-order:stroke;stroke:var(--m-halo);stroke-width:3px}
+.inc{cursor:pointer}
+
+@media (orientation:landscape) and (max-height:540px){
+  #app{grid-template:auto auto minmax(0,1fr) / minmax(0,1fr) 250px}
+  .cab,.prueba{grid-column:1/3}
+  .barra{border-top:0;border-left:1px solid var(--line);align-content:start;overflow-y:auto}
+  .barra .fila{grid-auto-flow:row}
+  .aviso{bottom:12px;right:258px}
+  .tipos{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media (prefers-reduced-motion:no-preference){.pulso{animation:p 2s ease-out infinite}@keyframes p{from{opacity:.5}to{opacity:.12}}}
+/* ---------- estilo del SAR y lo elegido en el mapa ---------- */
+.logo{flex:none;width:39px;height:36px;object-fit:cover;object-position:left;background:#fff;border-radius:7px}.logo.entero{display:block;width:210px;height:auto;padding:8px 10px;margin:0 auto 14px 0;border-radius:12px}
+.cab{border-bottom:0;box-shadow:0 1px 0 var(--line)}.cab .quien b{color:var(--accent);letter-spacing:-.01em}.cab .quien span{color:var(--ink);font-weight:600}.cab button{padding:4px 10px;background:var(--panel);color:var(--accent);border-radius:10px}
+:root[data-tema=oscuro] .prueba{background:#223047;color:#eef2f7}.prueba.corte,:root[data-tema=oscuro] .prueba.corte{background:#85600e;color:#fff}
+.barra{border-top:0;box-shadow:var(--flota);z-index:1}.b{border-width:1px;border-color:var(--borde);border-radius:12px;background:var(--panel);color:var(--accent)}.b.pri{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}.b.urge{border-color:var(--alta);color:var(--alta)}.b.tarea{color:var(--ink);box-shadow:var(--reposo);border-color:var(--line)}.b.tarea.falta{border:2px solid var(--alta)}
+.gps,.zoom button{border-color:transparent;border-radius:10px;box-shadow:var(--reposo)}.zoom button{color:var(--accent)}
+.hoja header h2{letter-spacing:-.01em}.tipos button,.item,.lugar,.op button,.marcas button{border-width:1px;border-color:var(--line);border-radius:12px;box-shadow:var(--reposo)}.tipos svg{color:var(--accent)}.lugar.falta{border:2px solid var(--alta)}.marcas button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.bloque{border-top:1px solid var(--line);margin-top:14px!important;padding-top:12px}.cuerpo .bloque h3{margin:0 0 2px;font-size:14px;color:var(--muted);font-weight:600}
+.dir b,.dir span{display:block}.dir b{font-size:18px;line-height:1.25}.dir span{color:var(--muted);font-size:15px}
+.gente{font-weight:700;font-size:17px;margin-top:8px!important}
+.cuerpo details{border-top:1px solid var(--line);margin-top:14px}.cuerpo summary{cursor:pointer;min-height:52px;display:flex;align-items:center;font-weight:700;list-style:none}.cuerpo summary::-webkit-details-marker{display:none}.cuerpo summary::after{content:"▾";margin-left:auto;font-size:18px}.cuerpo details[open] summary::after{content:"▴"}
+.cerca-l button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;min-height:58px;padding:7px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}.cerca-l small{grid-column:1;font-size:14px;color:var(--muted)}.cerca-l b{grid-column:1}.cerca-l span{grid-column:2;grid-row:1/3;font-weight:700;white-space:nowrap}
+#velo{display:none;fill:var(--bg);opacity:.66;pointer-events:none}.con-foco #velo{display:block}.con-foco .inc:not(.foco){opacity:.32}.con-foco #g-ref .mk{opacity:.35}#p-foco{stroke-width:4}.con-foco #p-area:not(.foco){opacity:.5}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="cab">
+    <img class="logo" src="../coe/logo-sar.png" width="500" height="190" alt="SAR"><div class="quien"><b id="c-equipo">SAR Campo</b><span id="c-area"></span></div>
+    <button type="button" id="b-registro">Registro</button>
+    <button type="button" id="b-menu">Menú</button>
+  </div>
+  <div class="prueba" id="prueba">PRUEBA: usá solo datos inventados</div>
+  <div class="mapa" id="mapa">
+    <svg id="svg" role="img" aria-label="Mapa de Zárate con tu área, tu posición y tus incidentes">
+      <g id="g-base"></g><path id="p-area" class="area"/><path id="p-foco" class="area"/><g id="g-calles" pointer-events="none"></g><mask id="hueco" maskUnits="userSpaceOnUse" x="-9000" y="-9000" width="22000" height="22000"><rect x="-9000" y="-9000" width="22000" height="22000" fill="#fff"/><path id="p-hueco" fill="#000" stroke="#000" stroke-width="4" vector-effect="non-scaling-stroke"/></mask><rect id="velo" x="-9000" y="-9000" width="22000" height="22000" mask="url(#hueco)"/>
+      <g id="g-ref" pointer-events="none"></g><g id="g-cerca" pointer-events="none"></g><g id="g-yo" pointer-events="none"></g><g id="g-inc"></g>
+    </svg>
+    <button type="button" class="gps" id="gps"><i></i><span>Buscando tu ubicación</span></button>
+    <div class="info"><div class="norte"><svg viewBox="-12 -12 24 24" id="norte" aria-hidden="true"><path d="M0-10L5.5 7L0 3.5L-5.5 7Z" fill="currentColor"/></svg>N</div><div class="escala" id="escala"></div><div class="attr">© colaboradores de OpenStreetMap</div></div>
+    <div class="zoom"><button type="button" id="z-mas" aria-label="Acercar">+</button><button type="button" id="z-menos" aria-label="Alejar">−</button><button type="button" id="z-yo" aria-label="Centrar en mi ubicación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="6"/><path d="M12 1v5M12 18v5M1 12h5M18 12h5"/></svg></button></div>
+    <svg class="mira" id="mira" viewBox="-28 -28 56 56" hidden><circle r="16" fill="none" stroke="var(--m-halo)" stroke-width="7"/><path d="M0-27V-7M0 27V7M-27 0H-7M27 0H7" stroke="var(--m-halo)" stroke-width="7"/><circle r="16" fill="none" stroke="currentColor" stroke-width="3"/><path d="M0-27V-7M0 27V7M-27 0H-7M27 0H7" stroke="currentColor" stroke-width="3"/><circle r="2.5" fill="currentColor"/></svg>
+  </div>
+  <div class="barra" id="barra"></div>
+</div>
+<div class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="h-tit" hidden></div>
+<div class="aviso" id="aviso" role="status" aria-live="polite"></div>
+
+<script src="../nube.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
+const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.appendChild(e);return e};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hora=t=>new Date(t).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',hour12:false});
+const cuando=t=>new Date(t).toDateString()===new Date().toDateString()?hora(t):new Date(t).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit'})+' '+hora(t);
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join('');
+
+/* ---------- georreferencia: igual que site/index.html (1 unidad = 6 m, mapa girado con el río arriba) ---------- */
+const UM=6, W=2241, G=[[1.4626813,.25789167,-159.52211],[.03811223,1.5460727,-135.54572],[.00010395937,.00024701574,1]];
+const GR={a:.5520173914564258,b:-.8338325968260316,X0:-1080.6799041801312,Y0:-478.7624520896148,LAT:-34.10,LON:-59.03,KX:111320*Math.cos(-34.10*Math.PI/180),KY:110950};
+const deFoto=([x,y])=>{const w=G[2][0]*x+G[2][1]*y+1;return[(G[0][0]*x+G[0][1]*y+G[0][2])/w,(G[1][0]*x+G[1][1]*y+G[1][2])/w]};
+const aLatLon=([x,y])=>{const u=UM*(x+GR.X0),v=UM*(y+GR.Y0);return{lat:GR.LAT+(u*GR.b-v*GR.a)/GR.KY,lon:GR.LON+(u*GR.a+v*GR.b)/GR.KX}};
+const aMarco=({lat,lon})=>{const E=(lon-GR.LON)*GR.KX,N=(lat-GR.LAT)*GR.KY;return[(GR.a*E+GR.b*N)/UM-GR.X0,(GR.b*E-GR.a*N)/UM-GR.Y0]};
+const enMapa=([x,y])=>x>0&&x<2241&&y>0&&y<1958;
+
+/* barrios del plano 2025, en coordenadas de la foto, copiados de site/index.html */
+const AREAS={
+A:['Villa Negri',[[[1055,655],[1085,665],[1100,690],[1100,765],[1055,765]]]],
+B:['Bº Nuevo - Gauchito',[[[1055,765],[1100,765],[1105,745],[1150,747],[1155,840],[1120,980],[1060,1000],[1055,1000]]]],
+C:['San Miguel',[[[868,923],[945,923],[945,967],[868,967]]]],
+D:['San Jacinto',[[[882,552],[964,552],[962,630],[882,627]]]],
+E:['Mitre - Juana María',[[[715,512],[867,522],[870,615],[817,615],[817,695],[762,690],[765,577],[712,577]]]],
+F:['Villa Angus',[[[580,325],[656,311],[659,340],[580,361]]]],
+G:['Bajo - Villa Florida',[[[912,216],[1085,255],[1142,255],[1144,292],[1070,297],[1062,322],[1030,315],[1027,305],[972,302],[970,287],[912,287]],[[1070,297],[1187,300],[1187,327],[1095,332],[1062,327]]]],
+H:['Saavedra',[[[1561,528],[1636,531],[1702,540],[1729,546],[1735,648],[1657,681],[1642,570],[1564,564]]]],
+I:['Bosch',[[[1627,462],[1690,457],[1702,537],[1636,531]]]],
+J:['San Javier',[[[1783,557],[1816,558],[1817,618],[1799,621]]]],
+K:['Ferri',[[[1222,208],[1238,212],[1243,232],[1226,226]]]]};
+const REFS=[['H',[779.9,373.1],'Htal. Zonal'],['H',deFoto([912,790]),'UPA'],['C',deFoto([1181,250]),'Centro 1 DAM'],['C',deFoto([960,376]),'Centro 2 o 4 (a confirmar)'],['C',deFoto([748,340]),'Centro 3 CAB'],['C',deFoto([898,366]),'Centro 4 o 2 (a confirmar)'],['▲',[1048.4,363.5],'COE']];
+
+const ic=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const TIPOS={
+peligro:['Persona en peligro','<circle cx="12" cy="5" r="2.5"/><path d="M5 3l7 7 7-7M12 10v5M2 19c2-2 4-2 6 0s4 2 6 0 4-2 7 0"/>'],
+medica:['Emergencia médica','<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 7v10M7 12h10"/>'],
+evacuacion:['Evacuación','<circle cx="7" cy="6" r="2.5"/><path d="M2.500 19v-5a4.500 4.500 0 0 1 9 0v5M14 12h8M18 8l4 4-4 4"/>'],
+desaparecida:['Persona desaparecida','<circle cx="10" cy="10" r="7"/><path d="M15.500 15.500L21 21M8 8.500a2 2 0 1 1 2.500 2v1M10.500 13.800v.01"/>'],
+fallecida:['Persona fallecida','<path d="M12 3v18M6 8h12"/>'],
+riesgo:['Peligro en la zona','<path d="M12 3L22 20H2ZM12 10v4M12 17v.01"/>'],
+camino:['Camino cortado','<rect x="2" y="7" width="20" height="7" rx="1"/><path d="M7 14l4-7M13 14l4-7M5 14v6M19 14v6"/>'],
+otro:['Otro','<path d="M5 12v.01M12 12v.01M19 12v.01" stroke-width="4"/>']};
+/* la letra va siempre delante del nombre: así las nombra el equipo */
+const letraZona=k=>`${k} · ${AREAS[k][0]}`;
+const EQUIPOS=NUBE.EQUIPOS;
+const PRIO={alta:'Alta',media:'Media',baja:'Baja'};
+const ESTADO={asignada:'Falta que respondas',camino:'En camino',curso:'En el lugar',resuelta:'Resuelto',cerrada:'Cerrado por el COE',vista:'Reabierto por el COE',descartada:'Descartado por el COE'};
+const VULN={ninos:'Hay niños',mayores:'Hay adultos mayores',movilidad:'Hay personas con movilidad reducida'};
+const ACCION={llegada:'Llegada a la zona',sin_novedad:'Sin novedad',salida:'Salida de la zona'};
+
+/* ---------- guardado en el teléfono ----------
+   Cada acción es un registro que se agrega y no se pisa nunca: así no se pierde nada si dos personas cambian lo mismo.
+   "enviado" es la hora en que lo recibió la base; vacío si todavía no salió. Los de versiones anteriores (sin v:2) no se envían. */
+let db=null, EV=[];
+const abrirDB=()=>new Promise((ok,no)=>{const r=indexedDB.open('sar-campo',1);
+  r.onupgradeneeded=()=>{r.result.createObjectStore('eventos',{keyPath:'id'});r.result.createObjectStore('kv')};
+  r.onsuccess=()=>{r.result.onversionchange=()=>r.result.close();ok(r.result)};r.onerror=()=>no(r.error);r.onblocked=()=>no(new Error('bloqueado'))});
+const tx=(st,modo,f)=>new Promise((ok,no)=>{const t=db.transaction(st,modo,modo==='readwrite'?{durability:'strict'}:undefined),q=f(t.objectStore(st));
+  t.oncomplete=()=>ok(q&&q.result);t.onerror=t.onabort=()=>no(t.error||new Error('no se pudo guardar'))});
+const leer=k=>tx('kv','readonly',s=>s.get(k)), poner=(k,v)=>tx('kv','readwrite',s=>v===undefined?s.delete(k):s.put(v,k));
+const NO_GUARDO='NO se guardó. Avisá por radio y revisá el espacio libre del teléfono.';
+async function registrar(clase,datos){
+  const e={id:uuid(),v:2,clase,t:Date.now(),equipo:sesion.equipo,operador:sesion.nombre,area:sesion.area,pos:posActual(),prueba:true,enviado:null,...datos};
+  try{await tx('eventos','readwrite',s=>s.add(e))}catch(err){avisar(NO_GUARDO,null,true);return null}
+  EV.push(e);derivar();pintar();setTimeout(sincronizar,50);return e;
+}
+let INC=new Map(), VIVOS=[], enZona=false, ZONA=null;
+/* el equipo ve lo que marcó y lo que el COE le asignó. Cómo va cada incidente se calcula en nube.js, igual que en el COE */
+const abierto=i=>i.estado==='curso', mio=n=>n===sesion?.equipo, comoVoy=i=>i.eqs.get(sesion.equipo)?.estado||'curso', estadoDe=i=>ESTADO[abierto(i)?comoVoy(i):i.estado]+(i.apoyo?', pidió apoyo':'');
+function derivar(){
+  const corte=Math.max(0,...EV.filter(e=>e.clase==='reinicio').map(e=>e.enviado||0)),nulos=new Set(EV.filter(e=>e.clase==='anula').map(e=>e.ref)),todos=new Map();
+  EV.sort((a,b)=>a.t-b.t);const L=EV.filter(e=>e.v===2&&!nulos.has(e.id)&&e.clase!=='anula'&&!(e.enviado&&e.enviado<=corte));enZona=false;
+  /* la zona la asigna el COE; si no asignó ninguna, vale la que se eligió al entrar */
+  if(sesion){ZONA=L.filter(e=>e.clase==='zona'&&mio(e.para)).pop()||null;sesion.area=ZONA?.zona||sesion.propia}
+  for(const e of L){
+    if(e.clase==='incidente')todos.set(e.id,NUBE.nuevo(e));
+    else if(todos.has(e.ref))NUBE.aplicar(todos.get(e.ref),e);
+    else if(mio(e.equipo)&&e.area===sesion.area&&(e.clase==='llegada'||e.clase==='salida'))enZona=e.clase==='llegada';
+    else if(e===ZONA)enZona=false;
+  }
+  INC=new Map([...todos].filter(([,i])=>mio(i.equipo)||i.eqs.has(sesion?.equipo)));VIVOS=L.filter(e=>mio(e.equipo));
+}
+
+/* ---------- envío y recepción: cada 20 segundos con la app abierta, al volver la señal y después de cada registro ---------- */
+let cursor=null, enCurso=false, repetir=false, conexion=null;
+const pendientes=()=>EV.filter(e=>e.v===2&&!e.enviado).length;
+async function sincronizar(){
+  if(!sesion||!db)return;if(enCurso){repetir=true;return}enCurso=true;
+  try{
+    for(const e of EV.filter(e=>e.v===2&&!e.enviado).sort((a,b)=>a.t-b.t)){
+      let h;try{h=await NUBE.enviar(e)}catch(x){if(x.rechazado)continue;throw x}
+      e.enviado=h;await tx('eventos','readwrite',s=>s.put(e))}
+    const r=await NUBE.traer(cursor),hay=new Map(EV.map(e=>[e.id,e])),n=r.eventos.filter(e=>!hay.get(e.id)?.enviado).map(({recibido,...e})=>({...e,enviado:recibido}));
+    if(n.length){await tx('eventos','readwrite',s=>{for(const e of n)s.put(e)});for(const e of n)hay.set(e.id,e);EV=[...hay.values()]}
+    if(r.cursor!==cursor){cursor=r.cursor;await poner('cursor',cursor)}
+    conexion=true;const antes=sesion.area;derivar();if(sesion.area!==antes)cambioZona();
+    await avisarCOE(n);
+  }catch(x){conexion=false}
+  finally{enCurso=false;pintar();if(repetir){repetir=false;setTimeout(sincronizar,50)}}
+}
+function cambioZona(){elegido=cercano=null;poner('sesion',sesion).catch(()=>{});armarArea();tocado=false;if(modo==='mapa')encuadrar()}
+/* avisa una sola vez en cada teléfono lo que manda el COE, y le devuelve un acuse por equipo */
+let AVISADO=[];
+async function avisarCOE(n){
+  const q=i=>TIPOS[i.tipo][0].toLowerCase()+', zona '+letraZona(i.area),M=[],nuevo=async(e,txt,ver)=>{if(AVISADO.includes(e.id))return;
+    if(!EV.some(x=>x.id==='ent-'+e.id)&&!await registrar('entrega',{id:'ent-'+e.id,ref:e.id}))return;AVISADO.push(e.id);M.push([txt,ver])};
+  if(ZONA)await nuevo(ZONA,'El COE te manda a la zona '+letraZona(ZONA.zona)+'.',null);
+  for(const i of INC.values()){const e=i.eqs.get(sesion.equipo)?.e;if(e&&abierto(i))await nuevo(e,'El COE te manda a: '+q(i)+'.',i.id)}
+  for(const e of n){const i=e.para&&!mio(e.para)&&e.atiende&&INC.get(e.ref);if(i&&i.hist.some(h=>h.id===e.atiende&&mio(h.equipo)))M.push(['El COE manda a '+e.para+' a apoyarte.',i.id])}
+  if(!M.length)return;await poner('avisado',AVISADO);
+  const v=M.length===1&&M[0][1];avisar(M.map(m=>m[0]).join(' '),v?['Ver',()=>hojaIncidente(v)]:M.length>1?['Ver',hojaRegistro]:['Entendido',()=>{}],false,true)}
+setInterval(()=>{if(!document.hidden)sincronizar()},20000);
+addEventListener('online',()=>sincronizar());document.addEventListener('visibilitychange',()=>{if(!document.hidden)sincronizar()});
+
+/* ---------- ubicación ---------- */
+let pos=null, gpsErr='', vigia=null, ejemplo=false;
+const edad=()=>pos?Date.now()-pos.t:Infinity, fresca=()=>edad()<60000;
+const posActual=()=>pos&&edad()<600000?{lat:pos.lat,lon:pos.lon,precision:pos.acc,antiguedad:Math.round(edad()/1000),...(pos.ej?{ejemplo:true}:{})}:null;
+function recibir(p){if(ejemplo)return;gpsErr='';ponerPos({lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy),t:Date.now()})}
+function ponerPos(p){const primera=!pos;pos=p;pintarYo();if(borrador&&modo==='hoja')lugarGPS();if(modo==='ubicar'&&borrador&&!borrador.lugar&&firmaV()===inicioCruz&&enGPS()){irA(aMarco(pos),Math.min(V.w,150));inicioCruz=firmaV()}if(primera&&!tocado)encuadrar()}
+function falloGPS(e){if(ejemplo)return;gpsErr=e.code===1?'negado':'sin';pintarYo()}
+const OPC={enableHighAccuracy:true,maximumAge:5000,timeout:25000};
+function arrancarGPS(){if(!navigator.geolocation){gpsErr='sin';pintarYo();return}
+  if(vigia!==null)navigator.geolocation.clearWatch(vigia);vigia=navigator.geolocation.watchPosition(recibir,falloGPS,OPC)}
+setInterval(()=>{if(!sesion||document.hidden)return;
+  if(ejemplo&&pos)pos.t=Date.now();
+  else if(edad()>20000&&gpsErr!=='negado'&&navigator.geolocation)navigator.geolocation.getCurrentPosition(recibir,falloGPS,OPC);
+  pintarYo()},10000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sesion&&!ejemplo)arrancarGPS()});
+function pintarYo(){
+  const g=$('g-yo');g.textContent='';const b=$('gps');let c='',t;
+  if(gpsErr==='negado'){c='mal';t='Ubicación bloqueada. Tocá para ver cómo activarla'}
+  else if(!pos){c=gpsErr?'mal':'';t=gpsErr?'Sin ubicación. Salí a cielo abierto':'Buscando tu ubicación'}
+  else if(!enMapa(aMarco(pos))){c='mal';t='Estás fuera del mapa de Zárate'}
+  else if(!fresca()){c='mal';t='Ubicación de hace '+Math.round(edad()/60000)+' min'}
+  else{c=pos.acc>50?'media':'ok';t=(pos.ej?'Ubicación de ejemplo':'Ubicación')+' ±'+pos.acc+' m'}
+  b.className='gps '+c;b.lastElementChild.textContent=t;
+  if(!pos)return;const[x,y]=aMarco(pos);
+  el('circle',{cx:x,cy:y,r:pos.acc/UM,fill:'var(--baja)','fill-opacity':.15,stroke:'var(--baja)','stroke-width':1,'vector-effect':'non-scaling-stroke'},g);
+  const m=el('g',{class:'esc','data-x':x,'data-y':y,transform:tr(x,y)},g);
+  el('circle',{r:16,fill:'var(--baja)',class:'pulso',opacity:.2},m);el('circle',{r:9,fill:fresca()?'var(--baja)':'var(--muted)',stroke:'#fff','stroke-width':3},m);
+}
+$('gps').onclick=()=>gpsErr==='negado'?hojaMenu():centrarYo();
+
+/* ---------- mapa ---------- */
+const svg=$('svg'), mapa=$('mapa');let V={x:400,y:200,w:900}, CALLES=[], tocado=false;
+const K=()=>V.w/(mapa.clientWidth||360), tr=(x,y)=>`translate(${x},${y}) scale(${K()})`;
+function vista(){
+  const cw=mapa.clientWidth||360,h=V.w*(mapa.clientHeight||400)/cw,k=V.w/cw;if(modo==='ubicar')dirCruz();
+  svg.setAttribute('viewBox',`${V.x} ${V.y} ${V.w} ${h}`);svg.style.setProperty('--k',k);
+  svg.querySelectorAll('.esc').forEach(m=>m.setAttribute('transform',tr(m.dataset.x,m.dataset.y)));
+  $('g-ref').querySelectorAll('.nom').forEach(t=>t.style.display=k<2?'':'none');
+  /* nombres de calles: se muestran solo los que entran sin encimarse */
+  const puestos=[];
+  for(const[t,l]of CALLES){let on=k<(l[4]?1.1:2)&&l[0]>V.x&&l[0]<V.x+V.w&&l[1]>V.y&&l[1]<V.y+h;
+    if(on){const r=l[2]*Math.PI/180,L=l[3].length*3.3*k,n=Math.max(1,Math.ceil(L/(8*k))),ps=[];
+      for(let i=-n;i<=n;i++)ps.push([l[0]+Math.cos(r)*L*i/n,l[1]+Math.sin(r)*L*i/n]);
+      on=!puestos.some(q=>ps.some(p=>Math.abs(p[0]-q[0])<13*k&&Math.abs(p[1]-q[1])<13*k));if(on)puestos.push(...ps)}
+    t.style.display=on?'':'none';if(on)t.setAttribute('transform',`translate(${l[0]},${l[1]}) rotate(${l[2]}) scale(${k})`)}
+  const mpp=UM*k,n=[10,20,50,100,200,500,1000,2000].filter(n=>n<=mpp*100).pop()||10;
+  $('escala').style.width=n/mpp+'px';$('escala').innerHTML='<span>'+(n<1000?n+' m':n/1000+' km')+'</span>';
+}
+async function cargarBase(){
+  try{const b=await(await fetch('../base.json')).json(),g=$('g-base');
+    el('path',{d:b.water,class:'agua','fill-rule':'evenodd'},g);el('path',{d:b.canals,class:'canal'},g);el('path',{d:b.parks,class:'parque'},g);
+    for(const cl of['cb','c'])for(const c of['minor','main','mw'])el('path',{d:b.roads[c],class:cl+' '+c},g);
+    el('path',{d:b.rail,class:'via'},g);
+    CALLES=b.labels.slice().sort((a,c)=>a[4]-c[4]).map(l=>{const t=el('text',{class:'calle'},$('g-calles'));t.textContent=l[3];t.style.display='none';return[t,l]});vista();
+  }catch(e){avisar('No se cargaron las calles. El GPS y los incidentes funcionan igual.',null,true)}
+}
+for(const[s,[x,y],n]of REFS){const m=el('g',{class:'mk esc','data-x':x,'data-y':y},$('g-ref')),c=s==='H'?'#14639e':s==='C'?'#0b7a55':'#4a5560';
+  el('rect',{x:-9,y:-9,width:18,height:18,rx:3,fill:c,stroke:'#fff','stroke-width':1.500},m);el('text',{fill:'#fff'},m).textContent=s;el('text',{class:'nom',y:18},m).textContent=n}
+$('norte').style.transform='rotate(-56.5deg)';
+
+let POLIS=[];
+const dentro=(x,y,p)=>{let d=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[c,e]=p[j];if(b>y!==e>y&&x<(c-a)*(y-b)/(e-b)+a)d=!d}return d};
+function armarArea(){
+  POLIS=AREAS[sesion.area][1].map(p=>p.map(deFoto));
+  $('p-area').setAttribute('d',POLIS.map(p=>'M'+p.map(q=>q.join(',')).join('L')+'Z').join(''));
+}
+function encuadrar(){tocado=false;const t=POLIS.flat();if(!t.length)return;if(pos&&fresca()){const q=aMarco(pos);if(enMapa(q))t.push(q)}
+  const xs=t.map(p=>p[0]),ys=t.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),a=(mapa.clientHeight||400)/(mapa.clientWidth||360);
+  V.w=Math.max((x1-x0)*1.25,(y1-y0)*1.4/a,120);V.x=(x0+x1)/2-V.w/2;V.y=(y0+y1)/2-V.w*a/2;vista()}
+function irA([x,y],w){tocado=true;V.w=w||V.w;V.x=x-V.w/2;V.y=y-V.w*mapa.clientHeight/mapa.clientWidth/2;vista()}
+function centrarYo(){if(pos&&enMapa(aMarco(pos)))irA(aMarco(pos),Math.min(V.w,180));else avisar(pos?'Estás fuera del mapa de Zárate.':'Todavía no hay ubicación.')}
+function zoomEn(f,cx,cy){const r=mapa.getBoundingClientRect(),k=V.w/r.width,px=V.x+(cx-r.left)*k,py=V.y+(cy-r.top)*k,nw=Math.max(40,Math.min(W*1.2,V.w*f)),nk=nw/r.width;
+  V.x=px-(cx-r.left)*nk;V.y=py-(cy-r.top)*nk;V.w=nw;tocado=true;vista()}
+const medio=()=>{const r=mapa.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
+$('z-mas').onclick=()=>zoomEn(1/1.6,...medio());$('z-menos').onclick=()=>zoomEn(1.6,...medio());$('z-yo').onclick=centrarYo;
+const dedos=new Map();let movido=0,pinza=0,multi=false;
+mapa.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dedos.set(e.pointerId,[e.clientX,e.clientY]);if(dedos.size===1){movido=0;multi=false}else multi=true;pinza=0});
+addEventListener('pointermove',e=>{if(!dedos.has(e.pointerId))return;const a=dedos.get(e.pointerId);dedos.set(e.pointerId,[e.clientX,e.clientY]);
+  if(dedos.size===1){const dx=e.clientX-a[0],dy=e.clientY-a[1];movido+=Math.abs(dx)+Math.abs(dy);if(movido>9){const k=K();tocado=true;V.x-=dx*k;V.y-=dy*k;vista()}}
+  else{const[p,q]=[...dedos.values()],d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(pinza&&d)zoomEn(pinza/d,(p[0]+q[0])/2,(p[1]+q[1])/2);pinza=d}});
+const soltar=e=>{if(!dedos.delete(e.pointerId))return;pinza=0;if(dedos.size||multi||movido>9||e.type!=='pointerup')return;toque(e)};
+addEventListener('pointerup',soltar);addEventListener('pointercancel',soltar);
+mapa.addEventListener('wheel',e=>{e.preventDefault();zoomEn(e.deltaY>0?1.2:1/1.2,e.clientX,e.clientY)},{passive:false});
+new ResizeObserver(()=>elegido&&puesto===firmaV()?acomodar():tocado?vista():encuadrar()).observe(mapa);
+new ResizeObserver(()=>document.documentElement.style.setProperty('--barra',$('barra').offsetHeight+'px')).observe($('barra'));
+function toque(e){
+  if(modo==='ubicar'){const r=mapa.getBoundingClientRect(),k=K();irA([V.x+(e.clientX-r.left)*k,V.y+(e.clientY-r.top)*k]);return}
+  if(modo!=='mapa')return;
+  const g=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-inc]');if(g)hojaIncidente(g.dataset.inc);else if(elegido)soltarElegido();
+}
+
+/* ---------- dirección y ayuda cerca: copiadas de site/coe/index.html, si cambian allá cambiarlas acá ----------
+   Todo se calcula en el teléfono con archivos guardados: anda sin señal y la ubicación no sale a ningún servicio. */
+let D=null;
+let CA=null;const DIR=new Map;
+const yE=(a,b)=>`${a} ${/^(i|hi(?![ae]))/i.test(b.normalize('NFD').replace(/[\u0300-\u036f]/g,''))?'e':'y'} ${b}`;
+function direccion(l){const clave=l.lat+','+l.lon;if(!CA)return null;if(DIR.has(clave))return DIR.get(clave);const p=aMarco(l),m=d=>d*UM,N=CA.nombres;let q=null;
+  for(const[i,s,c]of CA.tramos)for(let j=2;j<c.length;j+=2){const a=c[j-2],b=c[j-1],u=c[j]-a,v=c[j+1]-b,f=Math.max(0,Math.min(1,((p[0]-a)*u+(p[1]-b)*v)/(u*u+v*v||1))),x=a+u*f,y=b+v*f,d=Math.hypot(x-p[0],y-p[1]);if(!q||d<q.d)q={d,i,s,x,y,u,v}}
+  let R={calle:'Sin calle con nombre cerca',entre:'',tierra:false};
+  if(q&&m(q.d)<=400){const L=Math.hypot(q.u,q.v)||1,ux=q.u/L,uy=q.v/L,cruces=[];
+    for(const[x,y,...is]of CA.cruces)if(is.includes(q.i)){const dx=x-q.x,dy=y-q.y,al=dx*ux+dy*uy;if(m(Math.hypot(dx,dy))<350&&Math.abs(dx*uy-dy*ux)<8+Math.abs(al)*.35)for(const k of is)if(k!==q.i)cruces.push({al,k})}
+    const cerca=cruces.slice().sort((a,b)=>Math.abs(a.al)-Math.abs(b.al))[0],at=cruces.filter(c=>c.al<0).sort((a,b)=>b.al-a.al)[0],ad=cruces.filter(c=>c.al>=0&&c.k!==at?.k).sort((a,b)=>a.al-b.al)[0];
+    let alt=null,md=100/UM;for(const[i,n,x,y]of CA.alturas)if(i===q.i){const d=Math.hypot(x-q.x,y-q.y);if(d<md){md=d;alt=n}}
+    const nom=N[q.i]+(alt>=100?' al '+Math.floor(alt/100)*100:'');
+    if(m(q.d)>45)R.calle=`A unos ${Math.round(m(q.d)/10)*10} m de ${N[q.i]}`;
+    else if(cerca&&m(Math.abs(cerca.al))<15)R={...R,calle:yE(N[q.i],N[cerca.k]),esquina:true,entre:alt>=100?nom:''};
+    else{R.calle=nom;R.entre=at&&ad?'entre '+yE(N[at.k],N[ad.k]):at||ad?'cerca de '+N[(at||ad).k]:''}
+    R.tierra=q.s===2&&m(q.d)<=45}
+  DIR.set(clave,R);return R}
+/* lo más cercano de cada tipo, en línea recta: no dice si se puede llegar */
+const lejos=m=>m<1000?Math.max(50,Math.round(m/50)*50)+' m':(m/1000).toFixed(1).replace('.',',')+' km';
+function ayudaCerca(l){const p=aMarco(l),S=D?.salud||[],de=(...c)=>S.filter(o=>c.includes(o.c)).map(o=>({n:o.n,p:o.p})),ref=k=>REFS.filter(x=>x[0]===k).map(x=>({n:x[2]==='Htal. Zonal'?'Hospital Zonal':x[2],p:x[1]}));
+  return[['Centro de evacuados',ref('C')],['Hospital',ref('H')],['Salita',de('Salita')],['Bomberos',de('Bomberos')],['Policía o Prefectura',de('Policía y seguridad','Prefectura')]]
+    .map(([q,v])=>v.map(o=>({...o,q,m:Math.hypot(o.p[0]-p[0],o.p[1]-p[1])*UM})).sort((a,b)=>a.m-b.m)[0]).filter(Boolean).sort((a,b)=>a.m-b.m)}
+const dirHTML=(l,z)=>{const d=direccion(l);return`<p class="dir" data-dir="${l.lat},${l.lon},${z||''}">${d?`<b>${esc(d.calle)}</b>${d.entre?`<span>${esc(d.entre)}</span>`:''}`:''}${z?`<span>Zona ${letraZona(z)}</span>`:''}</p>`};
+const guardado=(u,f)=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).then(f,()=>{});
+guardado('../coe/calles.json',j=>{CA=j;document.querySelectorAll('[data-dir]').forEach(n=>{const[a,b,z]=n.dataset.dir.split(',');n.outerHTML=dirHTML({lat:+a,lon:+b},z)});dirCruz()});
+guardado('../coe/capas-coe.json',j=>{D=j});
+/* al mover el mapa para marcar un lugar, dice qué calle hay bajo la cruz */
+const centro=()=>aLatLon([V.x+V.w/2,V.y+V.w*mapa.clientHeight/mapa.clientWidth/2]);
+let relCruz;function dirCruz(){clearTimeout(relCruz);relCruz=setTimeout(()=>{const n=$('cruz');if(!n||modo!=='ubicar')return;const d=direccion(centro());n.textContent=d?[d.calle,d.entre].filter(Boolean).join(', '):''},120)}
+
+/* ---------- lo elegido en el mapa ----------
+   El incidente elegido y su zona quedan a pleno; el resto se aclara. Se sale tocando el mapa o con "Volver a mi zona". */
+let elegido=null, cercano=null, puesto='';
+const trazo=k=>AREAS[k][1].map(p=>'M'+p.map(deFoto).map(q=>q.join(',')).join('L')+'Z').join(''), firmaV=()=>[V.x,V.y,V.w].join();
+/* acerca el mapa hasta que entren todos los puntos, sin quedar bajo los botones */
+function queEntren(ps){const w=mapa.clientWidth||360,h=mapa.clientHeight||400,a={x0:30,x1:w-66,y0:78,y1:h-84},xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),
+    k=Math.max((x1-x0)/Math.max(60,a.x1-a.x0),(y1-y0)/Math.max(50,a.y1-a.y0),.35);
+  tocado=true;V.w=k*w;V.x=(x0+x1)/2-(a.x0+a.x1)/2*k;V.y=(y0+y1)/2-(a.y0+a.y1)/2*k;vista();puesto=firmaV()}
+function acomodar(){const i=INC.get(elegido);if(!i)return;const q=aMarco(i.lugar);queEntren([q,...(cercano?[cercano.p]:AREAS[i.area][1].flat().map(deFoto))])}
+function elegir(id,c){const i=INC.get(id);if(!i)return;if(!enMapa(aMarco(i.lugar)))return avisar('El lugar está fuera del mapa.');elegido=id;cercano=c||null;pintar();acomodar()}
+function soltarElegido(){elegido=cercano=null;pintar();encuadrar()}
+function pintarFoco(){const i=INC.get(elegido);if(!i)elegido=cercano=null;svg.classList.toggle('con-foco',!!i&&modo==='mapa');
+  $('p-foco').setAttribute('d',i&&i.area!==sesion.area?trazo(i.area):'');$('p-hueco').setAttribute('d',i?trazo(i.area):'');$('p-area').classList.toggle('foco',i?.area===sesion.area);
+  const g=$('g-cerca');g.textContent='';if(!i||!cercano)return;const a=aMarco(i.lugar),[x,y]=cercano.p;
+  el('path',{d:`M${a}L${x} ${y}`,fill:'none',stroke:'var(--ink)','stroke-width':2,'stroke-dasharray':'2 6','stroke-linecap':'round','vector-effect':'non-scaling-stroke'},g);
+  const m=el('g',{class:'esc','data-x':x,'data-y':y,transform:tr(x,y)},g);el('circle',{r:13,fill:'var(--panel)','fill-opacity':.7,stroke:'var(--ink)','stroke-width':3},m);el('circle',{r:4,fill:'var(--ink)'},m)}
+
+/* ---------- pantalla principal ---------- */
+let sesion=null, modo='mapa', borrador=null;
+function pintar(){
+  if(!sesion)return;
+  $('c-equipo').textContent=sesion.equipo+' · '+sesion.nombre;
+  $('c-area').textContent=letraZona(sesion.area);
+  $('b-registro').textContent='Registro ('+(INC.size)+')';const p=pendientes();
+  $('prueba').classList.toggle('corte',conexion===false);const sin=p?(p===1?'1 registro':p+' registros')+' sin enviar':'';
+  $('prueba').textContent=conexion===false?'Sin conexión'+(sin?', '+sin:'')+' · PRUEBA':'PRUEBA, datos inventados · '+(sin||(conexion?'todo enviado al COE':'conectando'));
+  $('mira').toggleAttribute('hidden',modo!=='ubicar');
+  pintarFoco();const gi=$('g-inc');gi.textContent='';
+  for(const i of INC.values()){if(!abierto(i)&&i.id!==elegido)continue;const[x,y]=aMarco(i.lugar),m=el('g',{class:'inc esc'+(i.id===elegido?' foco':''),'data-inc':i.id,'data-x':x,'data-y':y,transform:tr(x,y)},gi),r=i.estado==='resuelta';
+    el('circle',{r:24,fill:'transparent'},m);if(i.id===elegido)el('circle',{r:23,fill:'none',stroke:'var(--ink)','stroke-width':4},m);el('circle',{r:16,fill:r?'var(--ok)':`var(--${i.prioridad})`,stroke:'#fff','stroke-width':3},m);
+    const s=el('g',{transform:'translate(-10.500,-10.500) scale(.875)',fill:'none',stroke:'var(--panel)','stroke-width':2.4,'stroke-linecap':'round','stroke-linejoin':'round'},m);s.innerHTML=r?'<path d="M5 12.500l5 5L19 7"/>':TIPOS[i.tipo][1]}
+  const b=$('barra');
+  if(modo==='ubicar')b.innerHTML='<p>¿Dónde es? Tocá el lugar o mové el mapa</p><p class="txt" id="cruz" style="margin:0;min-height:1.4em"></p><div class="fila"><button class="b" data-a="volver">Cancelar</button><button class="b pri" data-a="usar">Usar este lugar</button></div>';
+  else{const O={asignada:0,camino:1,curso:2},a=[...INC.values()].filter(abierto).sort((x,y)=>O[comoVoy(x)]-O[comoVoy(y)]||y.t-x.t),i=INC.get(elegido)||a[0];
+    b.innerHTML=(cercano?`<p class="cer"><b>${esc(cercano.n)}</b><br>${cercano.q}, a ${lejos(cercano.m)} en línea recta</p>`:'')+(i?`<button class="b tarea${comoVoy(i)==='asignada'?' falta':''}" data-ver="${i.id}"><span>${TIPOS[i.tipo][0]} · ${letraZona(i.area)}</span><b>${estadoDe(i)}${!elegido&&a.length>1?' · hay '+(a.length-1)+' más':''}</b></button>`:'')+'<button class="b pri grande" data-a="nuevo">Marcar incidente</button><div class="fila">'+(elegido?'<button class="b" data-a="soltar">Volver a mi zona</button>':enZona?'<button class="b" data-a="sin_novedad">Sin novedad</button><button class="b" data-a="salida">Salí de la zona</button>':'<button class="b" data-a="llegada">Llegué a la zona</button>')+'</div>'}
+}
+$('barra').onclick=async e=>{
+  const v=e.target.closest('[data-ver]');if(v)return hojaIncidente(v.dataset.ver);
+  const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+  if(a==='nuevo'){borrador={tipo:null,prioridad:null,lugar:null,personas:null,atencion:[],nota:''};ubicar()}
+  else if(a==='soltar')soltarElegido();
+  else if(ACCION[a]){b.disabled=true;const ev=await registrar(a,{});if(ev)avisar(ACCION[a]+', '+hora(ev.t)+'. Guardado en el teléfono.',['Deshacer',async()=>{if(await registrar('anula',{ref:ev.id}))avisar('Deshecho.')}]);else pintar()}
+  else if(a==='volver'){if(borrador.tipo){modo='hoja';pintar();hojaForm()}else{borrador=null;guardarBorrador();modo='mapa';pintar();encuadrar()}}
+  else if(a==='usar')usarLugar()
+};
+
+/* ---------- avisos ---------- */
+let reloj;
+function avisar(txt,acc,error,fijo){clearTimeout(reloj);const a=$('aviso');a.className='aviso'+(error?' error':'');a.innerHTML='<div><span></span></div>';a.querySelector('span').textContent=txt;
+  const d=a.firstChild;if(acc||error){const b=document.createElement('button');b.type='button';b.textContent=acc?acc[0]:'Entendido';b.onclick=()=>{a.innerHTML='';acc&&acc[1]()};d.appendChild(b)}else d.style.paddingRight='14px';
+  if(!error&&!fijo)reloj=setTimeout(()=>a.innerHTML='',acc?7000:3500)}
+
+/* al cambiar de pantalla se quita el aviso, salvo que sea un error */
+function limpiarAviso(){if(!$('aviso').classList.contains('error'))$('aviso').innerHTML=''}
+
+/* ---------- hojas ---------- */
+const hoja=$('hoja');let foco=null;
+function abrir(tit,cuerpo,pie,cerrar='Cerrar'){
+  const sc=hoja.dataset.tit===tit?hoja.querySelector('.cuerpo')?.scrollTop:0;if(hoja.hidden)foco=document.activeElement;
+  hoja.dataset.tit=tit;hoja.innerHTML=`<header><h2 id="h-tit" tabindex="-1">${tit}</h2>${cerrar?`<button type="button" class="b" data-h="cerrar">${cerrar}</button>`:''}</header><div class="cuerpo">${cuerpo}</div>${pie?`<div class="pie">${pie}</div>`:''}`;
+  limpiarAviso();const nueva=hoja.hidden;hoja.hidden=false;$('app').inert=true;hoja.querySelector('.cuerpo').scrollTop=sc||0;if(nueva||!sc)$('h-tit').focus({preventScroll:true});
+}
+function cerrar(){hoja.hidden=true;hoja.dataset.tit='';$('app').inert=false;modo='mapa';pintar();foco?.focus?.()}
+/* marcar un incidente: 1) el lugar en el mapa, 2) qué es, 3) los datos. La cruz arranca donde está el teléfono; sin ubicación hay que mover el mapa */
+let inicioCruz='';
+const enGPS=()=>pos&&fresca()&&enMapa(aMarco(pos)), aGPS=()=>({lat:pos.lat,lon:pos.lon,precision:pos.acc,fuente:pos.ej?'ejemplo':'gps'});
+function ubicar(){hoja.hidden=true;hoja.dataset.tit='';$('app').inert=false;limpiarAviso();elegido=cercano=null;modo='ubicar';pintar();
+  const l=borrador.lugar,q=l?aMarco(l):enGPS()?aMarco(pos):null;irA(q&&enMapa(q)?q:[V.x+V.w/2,V.y+V.w*mapa.clientHeight/mapa.clientWidth/2],q&&enMapa(q)?Math.min(V.w,150):V.w);inicioCruz=firmaV()}
+function usarLugar(){const quieto=firmaV()===inicioCruz;
+  if(quieto&&!borrador.lugar&&!enGPS())return avisar('Todavía no hay ubicación. Mové el mapa hasta el lugar del incidente.');
+  if(!quieto)borrador.lugar={...centro(),fuente:'mapa'};else if(!borrador.lugar)borrador.lugar=aGPS();
+  guardarBorrador();modo='hoja';pintar();borrador.tipo?hojaForm():hojaTipos()}
+function hojaTipos(){modo='hoja';abrir('¿Qué encontraste?',dirHTML(borrador.lugar)+'<div class="tipos" style="margin-top:12px">'+Object.entries(TIPOS).map(([k,t])=>`<button type="button" data-tipo="${k}">${ic(t[1])}${t[0]}</button>`).join('')+'</div>','','Cancelar')}
+const guardarBorrador=()=>poner('borrador',borrador||undefined).catch(()=>{});
+function lugarGPS(){if(!borrador||borrador.lugar?.fuente==='mapa'||!pos||!fresca())return;
+  if(!borrador.lugar||pos.acc<borrador.lugar.precision){borrador.lugar={lat:pos.lat,lon:pos.lon,precision:pos.acc,fuente:pos.ej?'ejemplo':'gps'};pintarLugar()}}
+const lugarHTML=()=>{const l=borrador.lugar;return`<div class="lugar ${l?'':'falta'}" id="lugar"><b>${!l?'Sin ubicación: marcala en el mapa':l.fuente==='mapa'?'Lugar elegido en el mapa':'Donde está tu teléfono (±'+l.precision+' m)'}</b>${l?dirHTML(l):''}${l&&l.precision>50?'<span>Es poco precisa. Conviene corregirla en el mapa.</span>':''}<button type="button" class="b" data-h="ubicar">${l?'Mover en el mapa':'Marcar en el mapa'}</button></div>`};
+const pieHTML=()=>{const f=!borrador.prioridad?'Falta elegir la prioridad.':!borrador.lugar?'Falta la ubicación.':'';return`${f?`<p>${f}</p>`:''}<button type="button" class="b pri grande" data-h="guardar" ${f?'disabled':''}>Guardar incidente</button>`};
+function pintarLugar(){const l=$('lugar');if(l){l.outerHTML=lugarHTML();hoja.querySelector('.pie').innerHTML=pieHTML()}}
+function hojaForm(){
+  modo='hoja';const b=borrador;
+  abrir(TIPOS[b.tipo][0],`${b.tipo==='peligro'||b.prioridad==='alta'?'<div class="radio">Avisá también por radio. No esperes a que lo vea el COE.</div>':''}
+  <h3>Prioridad</h3><div class="op">${Object.entries(PRIO).map(([k,n])=>`<button type="button" style="--c:var(--${k})" data-prio="${k}" aria-pressed="${b.prioridad===k}">${n}</button>`).join('')}</div>
+  <h3>Lugar</h3>${lugarHTML()}
+  <h3>Cantidad de personas (opcional)</h3><div class="cant"><button type="button" class="b" data-n="-1" aria-label="Una menos">−</button><b aria-live="polite">${b.personas??'Sin dato'}</b><button type="button" class="b" data-n="1" aria-label="Una más">+</button></div>
+  <h3>Atención especial (opcional)</h3><div class="marcas">${Object.entries(VULN).map(([k,n])=>`<button type="button" data-v="${k}" aria-pressed="${b.atencion.includes(k)}">${n}</button>`).join('')}</div>
+  <label for="f-nota">Nota (opcional)</label><textarea id="f-nota" placeholder="Qué pasa y cómo llegar">${esc(b.nota)}</textarea>
+  <p class="txt" style="margin-top:6px">Etapa de prueba: no cargues datos de personas reales.</p>`,pieHTML(),'Cancelar');
+}
+async function guardarIncidente(btn){
+  btn.disabled=true;const{tipo,prioridad,lugar,personas,atencion,nota}=borrador;
+  const e=await registrar('incidente',{tipo,prioridad,lugar,personas,atencion,nota:nota.trim()});
+  if(!e){btn.disabled=false;return}
+  borrador=null;guardarBorrador();cerrar();if(enMapa(aMarco(e.lugar)))elegir(e.id);
+  avisar('Guardado en el teléfono: '+TIPOS[tipo][0].toLowerCase()+', '+hora(e.t)+'.');
+}
+const envio=e=>e.enviado?'Recibido por el COE':'Guardado en el teléfono, sin enviar';
+const cambio=h=>h.clase==='vista'?'Visto por el COE':h.clase==='apoyo'?(h.pide?'Pidió apoyo':'Ya no necesita apoyo'):h.para?'El COE mandó a '+esc(h.para):h.estado?ESTADO[h.estado]:'Nota';
+function hojaIncidente(id){
+  const i=INC.get(id);if(!i)return;modo='hoja';const y=comoVoy(i),pedi=mio(i.apoyo?.equipo),B=(k,t,c='')=>`<button type="button" class="b ${c}" data-est="${k}">${t}</button>`,otros=[...i.eqs].filter(([n])=>!mio(n));
+  const gente=[i.personas!=null?`${i.personas} ${i.personas===1?'persona':'personas'}`:'',...i.atencion.map(a=>VULN[a].replace(/^Hay (personas con )?/,''))].filter(Boolean).join(' · ');
+  abrir(TIPOS[i.tipo][0],`<p><b style="color:var(--${i.prioridad})">Prioridad ${PRIO[i.prioridad].toLowerCase()}</b> · ${estadoDe(i)}</p>
+  ${gente?`<p class="gente">${gente}</p>`:''}${i.nota?`<p>${esc(i.nota)}</p>`:''}
+  ${i.apoyo?`<div class="radio" style="margin-top:12px">${pedi?'Pediste apoyo. Avisá también por radio.':esc(i.apoyo.equipo)+' pidió apoyo.'}</div>`:''}
+  <div class="bloque" data-ref="${id}"><h3>Dónde</h3>${dirHTML(i.lugar,i.area)}<button type="button" class="b" data-h="ver" style="width:100%;margin-top:10px">Ver en el mapa</button></div>
+  ${abierto(i)?`<div class="bloque"><h3>Cómo va</h3><div class="pila" style="margin-top:6px" data-ref="${id}">${y==='asignada'?B('camino','Voy en camino','pri grande'):y==='camino'?B('curso','Llegué al lugar','pri grande'):y==='resuelta'?B('curso','Sigo en el lugar'):''}${y==='resuelta'?'':B('resuelta','Resuelto',y==='curso'?'pri grande':'')}${pedi?B('noapoyo','Ya no necesito apoyo'):B('apoyo','Necesito apoyo','urge')}</div></div>`:''}
+  ${otros.length?'<div class="bloque"><h3>Otros equipos</h3>'+otros.map(([n,x])=>`<p>${esc(n)}: ${x.estado==='asignada'?'avisado por el COE':ESTADO[x.estado].toLowerCase()}</p>`).join('')+'</div>':''}
+  <details data-ref="${id}"><summary>Ayuda cerca</summary><div class="cerca-l">${ayudaCerca(i.lugar).map((c,k)=>`<button type="button" data-cerca="${k}"><small>${c.q}</small><b>${esc(c.n)}</b><span>${lejos(c.m)}</span></button>`).join('')}</div><p class="txt" style="margin-top:8px">En línea recta. Confirmá por radio que esté abierto.</p></details>
+  <details><summary>Historial</summary><p>${cuando(i.t)} · Lo marcó ${esc(i.equipo)}, ${esc(i.operador)} · ${envio(i)}</p>${i.hist.map(h=>`<p>${cuando(h.t)} · ${cambio(h)} · ${h.equipo==='COE'?'COE':esc(h.equipo)+', '+esc(h.operador)}${h.nota?': '+esc(h.nota):''}</p>`).join('')}</details>
+  <div class="bloque">${abierto(i)?'<label for="i-nota">Agregar una nota (opcional)</label><textarea id="i-nota" placeholder="Qué cambió o qué hace falta"></textarea>':''}
+  <div class="pila" data-ref="${id}">${abierto(i)?B('','Guardar solo la nota'):`${i.estado==='resuelta'&&mio(i.fin)?B('curso','Volver a abrirlo'):'<p class="txt">Si hace falta reabrirlo, pedilo por radio.</p>'}`}</div></div>`);
+}
+function hojaRegistro(){
+  modo='hoja';const ins=[...INC.values()].reverse(),ot=VIVOS.filter(e=>ACCION[e.clase]).reverse(),p=pendientes();
+  abrir('Registro',`<p class="txt">${p?(p===1?'1 registro guardado':p+' registros guardados')+' en este teléfono, sin enviar. Sale solo cuando hay internet y la app está abierta.':'Todo lo registrado ya llegó al COE.'}</p>
+  <h3>Incidentes de ${esc(sesion.equipo)}</h3>${ins.map(i=>`<button type="button" class="item" data-ver="${i.id}"><b>${TIPOS[i.tipo][0]}</b><span class="est">${estadoDe(i)} · prioridad ${PRIO[i.prioridad].toLowerCase()}</span><span>${cuando(i.t)} · ${envio(i)}</span></button>`).join('')||'<p class="txt">Ninguno.</p>'}
+  <h3>Recorrido</h3>${ot.map(e=>`<div class="item"><b>${ACCION[e.clase]}</b><span>${cuando(e.t)} · ${esc(e.operador)} · ${e.pos?'con ubicación':'sin ubicación'}</span></div>`).join('')||'<p class="txt">Nada registrado.</p>'}`);
+}
+let offline=null, persiste=false;
+const paso=(si,t,d)=>`<div class="paso ${si?'si':'no'}"><i>${si?'✓':'!'}</i><div><b>${t}</b><span>${d}</span></div></div>`;
+function hojaMenu(){
+  modo='hoja';const inst=matchMedia('(display-mode:standalone)').matches||navigator.standalone,gps=pos&&!pos.ej;
+  abrir('Antes de salir',paso(offline===true,offline?'Listo para usar sin señal':offline===false?'Sin señal: no preparado':'Guardando la app en el teléfono',offline?'El mapa y la app están guardados en este teléfono.':offline===false?'Volvé a abrir la página con internet y esperá este aviso.':'Esperá unos segundos con internet.')
+  +paso(inst,inst?'Abierta como aplicación':'Falta agregarla a la pantalla de inicio',inst?'Usá siempre este ícono.':'iPhone: en Safari, Compartir y Agregar a inicio. Android: menú de Chrome y Agregar a pantalla principal. Después abrila una vez con internet desde el ícono nuevo e ingresá ahí: puede no compartir los datos con el navegador.')
+  +paso(gps,gps?'GPS funcionando':gpsErr==='negado'?'Ubicación bloqueada':'GPS sin confirmar',gps?'Precisión actual: ±'+pos.acc+' m.':gpsErr==='negado'?'Permití la ubicación para esta página en los ajustes del teléfono o del navegador, y volvé a abrirla.':'Salí a cielo abierto y permití la ubicación cuando la pida.')
+  +paso(persiste,persiste?'Datos protegidos':'El teléfono podría borrar los datos',persiste?'El teléfono no los borra solo por falta de espacio.':'No borres el historial ni los datos del navegador durante el operativo. Agregarla a inicio ayuda.')
+  +`<h3>Pantalla</h3><button type="button" class="b" style="width:100%" data-h="tema">${document.documentElement.dataset.tema==='oscuro'?'Usar pantalla clara':'Usar pantalla oscura'}</button><h3>Prueba</h3><p class="txt">Para probar fuera de Zárate, usá una ubicación inventada dentro del área.</p><div class="pila"><button type="button" class="b" data-h="ejemplo">${ejemplo?'Volver al GPS real':'Usar ubicación de ejemplo'}</button><button type="button" class="b" data-h="cambiar">Cambiar equipo o zona</button><button type="button" class="b" data-h="borrar">Borrar los datos de este teléfono</button></div>`);
+}
+function hojaIngreso(){
+  modo='hoja';const s=sesion||{nombre:'',equipo:'Alfa',area:'E'};
+  abrir('SAR Campo',`<img class="logo entero" src="../coe/logo-sar.png" width="500" height="190" alt="SAR, Cuerpo Argentino de Rescate"><p class="txt">Versión de prueba, sin contraseña. Lo que marques llega al COE y lo puede ver cualquiera que tenga el enlace: usá solo datos inventados.</p>
+  <label for="s-nombre">Tu nombre o un apodo</label><input id="s-nombre" type="text" autocomplete="off" maxlength="40" value="${esc(s.nombre)}">
+  <label for="s-equipo">Equipo</label><select id="s-equipo">${EQUIPOS.map(n=>`<option${n===s.equipo?' selected':''}>${n}</option>`).join('')}</select>
+  <label for="s-area">Zona</label><select id="s-area">${Object.keys(AREAS).map(k=>`<option value="${k}"${k===(s.propia||s.area)?' selected':''}>${letraZona(k)}</option>`).join('')}</select><p class="txt" style="margin-top:6px">Si el COE te asigna otra, cambia sola y te avisa.</p>
+  <p class="txt" style="margin-top:16px">Al entrar se pide tu ubicación. Se guarda junto con cada cosa que registres; la app no te sigue cuando está cerrada.</p>`,'<button type="button" class="b pri grande" data-h="entrar">Entrar</button>',sesion?'Cancelar':'');
+}
+hoja.addEventListener('input',e=>{if(e.target.id==='f-nota'&&borrador){borrador.nota=e.target.value;guardarBorrador()}});
+hoja.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.tipo){borrador.tipo=d.tipo;borrador.prioridad=d.tipo==='peligro'?'alta':null;lugarGPS();guardarBorrador();hojaForm()}
+  else if(d.prio){borrador.prioridad=d.prio;guardarBorrador();hojaForm()}
+  else if(d.n){const n=(borrador.personas??0)+ +d.n;borrador.personas=n<=0?null:n;guardarBorrador();b.parentNode.querySelector('b').textContent=borrador.personas??'Sin dato'}
+  else if(d.v){const a=borrador.atencion,k=a.indexOf(d.v);k<0?a.push(d.v):a.splice(k,1);guardarBorrador();b.setAttribute('aria-pressed',k<0)}
+  else if(d.ver)hojaIncidente(d.ver);
+  else if(d.cerca){const id=b.closest('[data-ref]').dataset.ref,c=ayudaCerca(INC.get(id).lugar)[d.cerca];cerrar();elegir(id,c)}
+  else if(d.h==='tema'){const o=document.documentElement.dataset.tema!=='oscuro';if(o)document.documentElement.dataset.tema='oscuro';else delete document.documentElement.dataset.tema;document.querySelector('meta[name=theme-color]').content=o?'#151e2d':'#ffffff';try{localStorage.setItem('campo-tema',o?'oscuro':'claro')}catch(x){}hojaMenu()}
+  else if(d.est!==undefined){const ref=b.parentNode.dataset.ref,nota=$('i-nota')?.value.trim()||'',k=d.est;if(!k&&!nota){avisar('Escribí la nota primero.');return}
+    b.disabled=true;const ev=await registrar(!k?'nota':k.endsWith('apoyo')?'apoyo':'estado',{ref,nota,...(k.endsWith('apoyo')?{pide:k==='apoyo'}:k?{estado:k}:{})});if(!ev){b.disabled=false;return}
+    if(k==='resuelta'){elegido=cercano=null;cerrar()}else{if($('i-nota'))$('i-nota').value='';hojaIncidente(ref);hoja.querySelector('.cuerpo').scrollTop=0}
+    avisar(k==='apoyo'?'Pedido de apoyo guardado. Avisá también por radio.':(k?{camino:'En camino',curso:'En el lugar',resuelta:'Resuelto',noapoyo:'Sin pedido de apoyo'}[k]:'Nota guardada')+', '+hora(ev.t)+'.',k?['Deshacer',async()=>{if(await registrar('anula',{ref:ev.id})){if(!hoja.hidden&&INC.has(ref))hojaIncidente(ref);avisar(k==='apoyo'?'Deshecho. Si ya avisaste por radio, avisá el cambio.':'Deshecho.')}}]:null)}
+  else if(d.h==='cerrar'){if(borrador){borrador=null;guardarBorrador()}cerrar()}
+  else if(d.h==='ubicar')ubicar()
+  else if(d.h==='guardar')guardarIncidente(b);
+  else if(d.h==='ver'){const id=b.parentNode.dataset.ref;cerrar();elegir(id)}
+  else if(d.h==='entrar'){const n=$('s-nombre').value.trim();if(!n){avisar('Escribí tu nombre.');$('s-nombre').focus();return}
+    const s={nombre:n,equipo:$('s-equipo').value,area:$('s-area').value,propia:$('s-area').value};try{await poner('sesion',s)}catch(x){avisar(NO_GUARDO,null,true);return}
+    sesion=s;if(ejemplo)alternarEjemplo();entrar();cerrar()}
+  else if(d.h==='cambiar')hojaIngreso();
+  else if(d.h==='ejemplo'){alternarEjemplo();cerrar();encuadrar()}
+  else if(d.h==='borrar'){if(!d.arm){d.arm=1;b.textContent=pendientes()?'Tocá de nuevo: se pierden '+pendientes()+' sin enviar':'Tocá de nuevo para borrar';return}
+    try{await tx('eventos','readwrite',s=>s.clear());await poner('cursor',undefined);await poner('avisado',undefined);await poner('sesion',undefined);await poner('borrador',undefined);location.reload()}catch(x){avisar('No se pudieron borrar.',null,true)}}
+});
+addEventListener('keydown',e=>{if(e.key==='Escape')hoja.querySelector('[data-h=cerrar]')&&!hoja.hidden&&hoja.querySelector('[data-h=cerrar]').click()});
+/* un punto cualquiera dentro de la zona, para la ubicación inventada */
+function puntoAdentro(){const p=POLIS[0],xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0,R=[];
+  for(let i=1;i<10;i++)for(let j=1;j<10;j++){const q=[x0+w*i/10,y0+h*j/10];if(dentro(...q,p))R.push(q)}return R[Math.floor(R.length/2)]}
+function alternarEjemplo(){ejemplo=!ejemplo;pos=null;gpsErr='';
+  if(ejemplo){if(vigia!==null)navigator.geolocation?.clearWatch(vigia);vigia=null;ponerPos({...aLatLon(puntoAdentro()),acc:8,t:Date.now(),ej:true})}
+  else{pintarYo();arrancarGPS()}}
+$('b-registro').onclick=hojaRegistro;$('b-menu').onclick=()=>hojaMenu();
+
+/* ---------- arranque ---------- */
+async function prepararOffline(){
+  try{await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
+    const fs=['./index.html','./manifest.webmanifest','./icono-180.png','../base.json','../nube.js','../coe/calles.json','../coe/capas-coe.json','../coe/logo-sar.png','../coe/inter.woff2'];
+    offline=(await Promise.all(fs.map(f=>caches.match(new URL(f,location.href).href)))).every(Boolean);
+  }catch(e){offline=await caches?.match?.(new URL('./index.html',location.href).href).then(Boolean,()=>false)??false}
+  if(hoja.dataset.tit==='Antes de salir'&&!hoja.hidden)hojaMenu();
+}
+function entrar(){derivar();armarArea();tocado=false;encuadrar();pintar();pintarYo();if(!ejemplo)arrancarGPS();sincronizar();
+  navigator.storage?.persist?.().then(p=>persiste=p,()=>{})}
+(async()=>{
+  cargarBase();if('serviceWorker'in navigator)prepararOffline();else offline=false;
+  try{db=await abrirDB();EV=await tx('eventos','readonly',s=>s.getAll());sesion=await leer('sesion');cursor=await leer('cursor')||null;borrador=await leer('borrador')||null;AVISADO=await leer('avisado')||[];if(sesion)sesion.propia??=sesion.area}
+  catch(e){abrir('No se puede usar en este teléfono','<p>El navegador no permite guardar datos. Si está en modo privado o incógnito, abrí la página en modo normal.</p>','','');return}
+  /* teléfonos que probaron la versión anterior, con equipos SAR 1 a SAR 10 */
+  const viejo=/^SAR (\d+)$/.exec(sesion?.equipo);if(viejo){sesion.equipo=EQUIPOS[viejo[1]-1];poner('sesion',sesion).catch(()=>{})}
+  if(!sesion){hojaIngreso();return}
+  entrar();if(borrador&&!borrador.tipo&&!borrador.lugar)borrador=null;if(borrador){borrador.tipo?hojaForm():hojaTipos();avisar('Recuperamos el incidente que estabas cargando.')}
+})();
+</script>
+</body>
+</html>

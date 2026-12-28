@@ -1,0 +1,4 @@
+.DS_Store
+# Nombres reales de los oficiales: nunca subir. Sin este archivo la pantalla no los muestra.
+oficiales.json
+.claude/settings.local.json

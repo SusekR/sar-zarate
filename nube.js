@@ -1,0 +1,65 @@
+'use strict';
+/* Conexión con la base (Firestore por HTTP, sin bibliotecas). La usan site/campo y site/coe.
+   Cada registro es un documento con su mismo id, así reenviarlo nunca lo duplica. La hora de recepción la pone el servidor.
+   ETAPA DE PRUEBA: sin contraseñas (ver firestore.rules). */
+const NUBE=(()=>{
+  const DOCS='projects/sar-campo-zarate/databases/(default)/documents', API='https://firestore.googleapis.com/v1/', COL=DOCS+'/pruebas/general/eventos';
+  const EQUIPOS=['Alfa','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett'];
+  const LISTAS={clase:['incidente','estado','nota','cuadro','llegada','sin_novedad','salida','anula','vista','contacto','entrega','reinicio','zona','apoyo'],
+    tipo:['peligro','medica','evacuacion','desaparecida','fallecida','riesgo','camino','otro'],prioridad:['alta','media','baja'],
+    estado:['nueva','vista','asignada','camino','curso','resuelta','cerrada','descartada'],atencion:['ninos','mayores','movilidad'],area:[...'ABCDEFGHIJK']};
+  async function pedir(url,cuerpo){const c=new AbortController(),r=setTimeout(()=>c.abort(),15000);
+    try{return await fetch(API+url,{cache:'no-store',signal:c.signal,...(cuerpo?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cuerpo)}:{})})}finally{clearTimeout(r)}}
+  /* el área es abierta: nada de lo que llega se usa sin revisar, porque termina dibujado en la pantalla del COE */
+  const txt=(x,n)=>typeof x==='string'?x.slice(0,n):'', ID=/^[\w-]{1,60}$/, num=x=>typeof x==='number'&&isFinite(x);
+  const lugar=l=>l&&num(l.lat)&&num(l.lon)&&Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180?{lat:l.lat,lon:l.lon,...(num(l.precision)?{precision:Math.round(l.precision)}:{}),...(['gps','mapa','ejemplo'].includes(l.fuente)?{fuente:l.fuente}:{})}:null;
+  function limpiar(o,id,recibido){
+    const en=k=>LISTAS[k].includes(o?.[k]), coe=o?.equipo==='COE';
+    if(!o||!ID.test(id)||!en('clase')||!num(o.t)||!(coe||EQUIPOS.includes(o.equipo)&&en('area')))return null;
+    /* si el reloj del teléfono está adelantado, vale la hora de recepción */
+    const e={id,v:2,clase:o.clase,t:Math.min(o.t,recibido),recibido,equipo:o.equipo,operador:txt(o.operador,40),area:coe?null:o.area,pos:lugar(o.pos),prueba:true};
+    if(typeof o.nota==='string')e.nota=txt(o.nota,1000);
+    if(['estado','nota','anula','vista','entrega','apoyo'].includes(e.clase)){if(!ID.test(o.ref||''))return null;e.ref=o.ref}
+    if(['vista','contacto','reinicio','zona'].includes(e.clase)&&!coe||e.clase==='apoyo'&&coe)return null;
+    if(e.clase==='estado'){if(!en('estado'))return null;e.estado=o.estado}
+    if(o.para!=null){if(!EQUIPOS.includes(o.para))return null;e.para=o.para}
+    if(e.clase==='zona'){if(!e.para||!LISTAS.area.includes(o.zona))return null;e.zona=o.zona}
+    if(e.clase==='apoyo')e.pide=!!o.pide;
+    if(coe&&e.para&&ID.test(o.atiende||''))e.atiende=o.atiende;
+    if(e.clase==='cuadro'){if(!/^-?\d{1,4}_-?\d{1,4}$/.test(o.cuadro))return null;e.cuadro=o.cuadro;e.revisado=!!o.revisado}
+    if(e.clase==='incidente'){e.lugar=lugar(o.lugar);if(coe||!e.lugar||!en('tipo')||!en('prioridad'))return null;e.tipo=o.tipo;e.prioridad=o.prioridad;
+      e.personas=num(o.personas)?Math.max(0,Math.min(9999,Math.round(o.personas))):null;e.atencion=Array.isArray(o.atencion)?LISTAS.atencion.filter(a=>o.atencion.includes(a)):[];e.nota=e.nota||''}
+    return e}
+  const leerDoc=d=>{const r=d.fields?.recibido?.timestampValue;let o=null;try{o=JSON.parse(d.fields.json.stringValue)}catch(x){}return{r,e:r?limpiar(o,d.name.split('/').pop(),Date.parse(r)):null}};
+  /* devuelve la hora de recepción. Si ya estaba (se cortó la señal antes de la respuesta), también cuenta como recibido */
+  async function enviar(e){const{enviado,recibido,entregado,...o}=e,name=COL+'/'+e.id;
+    const r=await pedir(DOCS+':commit',{writes:[{update:{name,fields:{json:{stringValue:JSON.stringify(o)}}},updateTransforms:[{fieldPath:'recibido',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]});
+    if(r.ok)return Date.parse((await r.json()).writeResults[0].transformResults[0].timestampValue);
+    const g=await pedir(name);if(g.ok)return Date.parse((await g.json()).fields.recibido.timestampValue);
+    const x=new Error('rechazado '+r.status);x.rechazado=r.status===400||r.status===403;throw x}
+  /* trae lo nuevo desde "cursor". Si lo último es muy reciente, vuelve a mirar 5 segundos antes por si algo se cruzó */
+  async function traer(cursor){const eventos=[];
+    for(let desde=cursor&&Date.now()-Date.parse(cursor)<60000?new Date(Date.parse(cursor)-5000).toISOString():cursor;;){
+      const q={from:[{collectionId:'eventos'}],orderBy:[{field:{fieldPath:'recibido'}}],limit:300};
+      if(desde)q.where={fieldFilter:{field:{fieldPath:'recibido'},op:'GREATER_THAN',value:{timestampValue:desde}}};
+      const r=await pedir(DOCS+'/pruebas/general:runQuery',{structuredQuery:q});if(!r.ok)throw new Error('lectura '+r.status);
+      const ds=(await r.json()).filter(x=>x.document).map(x=>leerDoc(x.document));for(const d of ds){if(d.e)eventos.push(d.e);if(d.r)desde=cursor=d.r}
+      if(ds.length<300)return{eventos,cursor}}}
+  /* ---------- cómo va un incidente: el mismo cálculo en el teléfono y en el COE ----------
+     El estado lo pone el equipo en el campo. El que reporta ya está en el lugar. El COE solo suma equipos y ve.
+     i.eqs: cada equipo con su propio estado (asignada, camino, curso, resuelta). i.apoyo: pedido de apoyo sin atender.
+     Si un equipo marca "resuelta", el incidente se cierra. Lo reabren ese mismo equipo, el COE o un pedido de apoyo. */
+  const nuevo=e=>({...e,estado:'curso',hist:[],visto:false,apoyo:null,fin:null,eqs:new Map([[e.equipo,{estado:'curso',t:e.t}]])});
+  function aplicar(i,e){
+    const coe=e.equipo==='COE';i.hist.push(e);if(coe)i.visto=true;
+    if(e.clase==='apoyo'){if(e.pide){i.apoyo=e;i.estado='curso';i.fin=null;if(i.eqs.get(e.equipo)?.estado!=='curso')i.eqs.set(e.equipo,{estado:'curso',t:e.t})}else if(i.apoyo?.equipo===e.equipo)i.apoyo=null}
+    if(e.clase!=='estado')return;
+    if(coe&&e.para){i.eqs.set(e.para,{estado:'asignada',t:e.t,e});if(e.atiende&&i.apoyo?.id===e.atiende)i.apoyo=null}
+    else if(coe){if(e.estado==='vista'&&i.estado!=='curso')for(const[n,x]of i.eqs)if(x.estado==='resuelta')i.eqs.set(n,{estado:'asignada',t:e.t,e}); /* reabierto: vuelve a esperar respuesta */
+      i.estado=e.estado==='vista'?'curso':e.estado;i.fin=null}
+    else{i.eqs.set(e.equipo,{estado:e.estado,t:e.t});
+      if(e.estado==='resuelta'){if(i.estado==='curso'){i.estado='resuelta';i.fin=e.equipo}}
+      else if(i.estado==='resuelta'&&i.fin===e.equipo){i.estado='curso';i.fin=null}}
+    if(i.estado!=='curso')i.apoyo=null}
+  return{EQUIPOS,enviar,traer,limpiar,nuevo,aplicar};
+})();

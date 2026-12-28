@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SAR Zárate, prueba</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="campo/icono-180.png">
+<style>
+/* Puerta de entrada para compartir un solo enlace durante la prueba. Se publica como index.html.
+   Colores, letra y logo iguales a los de campo y COE. Siempre en claro: la pantalla oscura se elige adentro. */
+@font-face{font-family:Inter;src:url(coe/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--bg:#eef2f7;--panel:#fff;--ink:#0f1b2d;--muted:#48566a;--line:#cdd6e1;--borde:#7f8da1;--accent:#002886;--on-accent:#fff;
+  --reposo:0 1px 2px rgba(0,30,90,.08),0 4px 14px -6px rgba(0,30,90,.22)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:400 18px/1.4 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:calc(14px + env(safe-area-inset-top)) 20px 14px}
+header img{display:block;width:auto;height:64px;margin:0 auto}
+.prueba{background:#dfe6ef;color:var(--ink);font-weight:600;font-size:16px;text-align:center;padding:10px 20px}
+main{max-width:560px;margin:0 auto;padding:28px 20px calc(28px + env(safe-area-inset-bottom))}
+h1{font-size:28px;line-height:1.15;margin:0 0 20px}
+a{display:block;text-decoration:none;color:var(--ink);background:var(--panel);border:1px solid var(--borde);border-radius:14px;box-shadow:var(--reposo);padding:20px;margin-bottom:14px}
+a.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+a b{display:block;font-size:23px;line-height:1.2;margin-bottom:4px}
+a:not(.pri) b{color:var(--accent)}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+p{color:var(--muted);margin:22px 0 0;font-size:16px}
+@media (orientation:landscape) and (max-height:540px){header{padding-top:8px;padding-bottom:8px}header img{height:44px}.prueba{padding:6px 20px}main{max-width:860px;padding-top:16px}h1{font-size:23px;margin-bottom:12px}
+  nav{display:grid;grid-template-columns:1fr 1fr;gap:14px}a{margin:0;padding:16px}p{margin-top:14px}}
+</style>
+</head>
+<body>
+<header><img src="coe/logo-sar.png" alt="SAR, Cuerpo Argentino de Rescate"></header>
+<div class="prueba">Versión de prueba: usá solo datos inventados. No sirve para emergencias.</div>
+<main>
+  <h1>SAR Zárate</h1>
+  <nav>
+  <a class="pri" href="campo/index.html"><b>Estoy en la zona</b>Marcar incidentes desde el teléfono</a>
+  <a href="coe/index.html"><b>Estoy en el COE</b>Ver todo y mandar equipos</a>
+  </nav>
+  <p>No hace falta contraseña. Lo que se carga lo puede ver cualquiera que tenga este enlace.</p>
+</main>
+</body>
+</html>
