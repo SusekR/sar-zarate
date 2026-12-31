@@ -19,6 +19,7 @@ header{background:var(--panel);border-bottom:1px solid var(--line);padding:calc(
 header img{display:block;width:auto;height:46px}
 h1{font-size:22px;line-height:1.15;margin:0;color:var(--accent)}
 main{max-width:1160px;margin:0 auto;padding:16px 14px 8px;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+#paginas>p{grid-column:1/-1;margin:10px 2px -6px;font-size:17px;font-weight:600;color:var(--muted)}
 article{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--reposo);overflow:hidden}
 h2{display:flex;align-items:center;gap:10px;min-height:52px;margin:0;padding:8px 14px;background:var(--c);color:#fff;font-size:21px;line-height:1.15}
 h2 svg{flex:none;width:28px;height:28px}
@@ -49,7 +50,8 @@ footer{padding:4px 16px calc(18px + env(safe-area-inset-bottom));text-align:cent
 'use strict';
 /* Para sumar una página: agregar una entrada acá y su imagen de 480×360 en esta carpeta. Nada más.
    color: que se distinga de los otros y se lea con letra blanca. icono: trazos en un cuadro de 24×24. prueba: muestra "En prueba".
-   La imagen no debe mostrar personas, incidentes reales ni alturas del río: queda fija y se vuelve vieja. Sin nombres de oficiales. */
+   aparte: título chico que la separa de las páginas del SAR; van al final.
+   La imagen no debe mostrar personas, incidentes reales ni alturas del río: queda fija y se vuelve vieja. Sin nombres de oficiales, salvo el de la plataforma personal, que se pidió así y sin apellido. */
 const PAGINAS=[
   {nombre:'Monitor de El Niño',que:'Altura de los ríos en cada ciudad, alertas y pronóstico para Zárate.',url:'https://susekr.github.io/monitor-sar-argentina/',
     imagen:'monitor.jpg',color:'#0a6b78',icono:'M2 7c3.3-3 6.7 3 10 0s6.7 3 10 0M2 12.5c3.3-3 6.7 3 10 0s6.7 3 10 0M2 18c3.3-3 6.7 3 10 0s6.7 3 10 0'},
@@ -59,7 +61,7 @@ const PAGINAS=[
     imagen:'coe.jpg',color:'#7a3fa0',icono:'M3 4h18v12H3zM12 16v4M8 20h8M7 12V9M12 12V7M17 12v-2'},
   {nombre:'Mapa Zárate–Lima',que:'Para consultar: zonas anegables, barrios y recursos.',url:'https://susekr.github.io/sar-zarate/mapa/',prueba:true,
     imagen:'mapa.jpg',color:'#1f7a4d',icono:'M3 6l6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5'},
-  {nombre:'Operaciones SAR',que:'Teléfonos de emergencia, radios, ruta desde Capital y mapa con capas.',url:'https://zarate-sar-operaciones-lu7bea.santiagus2025.chatgpt.site/',
+  {nombre:'Mapa del oficial Santi',aparte:'Plataforma personal',que:'Parecido al Mapa Zárate–Lima. Suma radios, teléfonos de emergencia y ruta desde Capital.',url:'https://zarate-sar-operaciones-lu7bea.santiagus2025.chatgpt.site/',
     imagen:'operaciones.jpg',color:'#985500',icono:'M12 13v8M9.5 21h5M8.5 14.5a5 5 0 1 1 7 0M5.5 17.5a9.2 9.2 0 1 1 13 0M12 10.9h.01'}
 ];
 const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -90,6 +92,7 @@ for(const p of PAGINAS){
       const i=document.createElement('input');i.readOnly=true;i.value=p.url;m.append(i);a.append(m);i.focus();i.select();i.setSelectionRange(0,p.url.length);
     }
   };
+  if(p.aparte){const t=document.createElement('p');t.textContent=p.aparte;document.getElementById('paginas').append(t)}
   document.getElementById('paginas').append(a);
 }
 </script>
