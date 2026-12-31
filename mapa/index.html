@@ -248,7 +248,8 @@ function dibujar(){
   const lug=new Set;/* el IGN trae Zárate dos veces: se dibuja una */
   for(const[c,f]of puntos){const e=c.estilo;if(!enVista(f.bb,20)||c.id==='localidades'&&(lug.has(f.e)||!lug.add(f.e)))continue;const[x,y]=aPant(f.x,f.y);simbolo(x,y,e);if(e.label&&f.e&&(!e.minZoom||z>=e.minZoom))etiq.push({x:f.x,y:f.y,t:f.e,e,p:1})}
   if(resaltado){for(const f of resaltado)if(f.t==='P'){const[x,y]=aPant(f.x,f.y);ctx.beginPath();ctx.arc(x,y,17,0,7);ctx.lineWidth=4;ctx.strokeStyle='#002886';ctx.stroke()}else{mundo();ctx.lineWidth=7*s;ctx.strokeStyle='rgba(0,40,134,.6)';ctx.lineCap='round';ctx.stroke(f.path);ctx.setTransform(dpr,0,0,dpr,0,0)}}
-  for(const i of etiq){let[x,y]=aPant(i.x,i.y);const e=i.e,t=Math.max(11,e.labelSize||12);ctx.font=letra(600,t);const w=ctx.measureText(i.t).width;if(i.p)x+=(e.size||5)+4;const j=i.p?[x,y-t/2,x+w,y+t/2]:[x-w/2,y-t/2,x+w/2,y+t/2];
+  for(const i of etiq){let[x,y]=aPant(i.x,i.y);const e=i.e,t=Math.max(11,e.labelSize||12);ctx.font=letra(600,t);const w=ctx.measureText(i.t).width;const d=(e.size||5)+4;if(i.p)x+=d;let j=i.p?[x,y-t/2,x+w,y+t/2]:[x-w/2,y-t/2,x+w/2,y+t/2];
+    if(i.p&&(choca(j)||j[2]>W)){const k=x-2*d-w;x=k;j=[k,y-t/2,k+w,y+t/2]}/* si a la derecha no entra, va a la izquierda del punto */
     if(j[2]<0||j[0]>W||j[3]<0||j[1]>H||choca(j))continue;oc.push(j);texto(i.t,x,y,e.labelColor||'#0f1b2d',i.p?'left':'center')}
   if(gps){const[x,y]=aPant(gps.x,gps.y);ctx.beginPath();ctx.arc(x,y,Math.max(gps.acc/escalaR()/s,8),0,7);ctx.fillStyle='rgba(43,95,168,.16)';ctx.fill();ctx.beginPath();ctx.arc(x,y,8,0,7);ctx.fillStyle='#1f3fbf';ctx.fill();ctx.lineWidth=3;ctx.strokeStyle='#fff';ctx.stroke()}
   if(lugar&&!midiendo){const[x,y]=aPant(...lugar);ctx.beginPath();ctx.arc(x,y,9,0,7);ctx.lineWidth=6;ctx.strokeStyle='#fff';ctx.stroke();ctx.lineWidth=3.5;ctx.strokeStyle='#002886';ctx.stroke()}
