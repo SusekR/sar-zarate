@@ -26,7 +26,7 @@ window.ATRAS=(()=>{
   const IR=[['inicio','Inicio','Elegir otra pantalla','../index.html'],['campo','Estoy en la zona','Marcar incidentes','../campo/index.html'],['coe','Estoy en el COE','Ver todo y mandar equipos','../coe/index.html'],['mapa','Mapa Zárate–Lima','Consultar','../mapa/index.html']];
   const estilo=document.createElement('style');estilo.textContent=`
 #ir{flex:none;display:flex;align-items:center;gap:5px;min-height:44px;min-width:44px;padding:3px 10px 3px 6px;font-size:15px;font-weight:700;line-height:1;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--accent);box-shadow:var(--reposo);cursor:pointer}
-#ir[aria-expanded=true]{border-color:var(--accent)}#ir>svg{flex:none;width:20px;height:20px}#ir .logo{border-radius:6px;margin-right:4px}@media (max-width:820px),(max-height:540px){#ir .logo{display:none}}
+#ir[aria-expanded=true]{border-color:var(--accent)}#ir>svg{flex:none;width:20px;height:20px}#ir .logo{border-radius:6px;margin-right:4px}@media (max-width:820px),(max-height:540px){#ir .logo{display:none}}@media (max-width:365px){#ir{gap:3px;padding:3px 7px 3px 4px;font-size:14px}#ir>svg{width:17px;height:17px}}
 #ir-menu{position:fixed;z-index:20;width:min(300px,calc(100vw - 16px));border-radius:14px;background:var(--panel);color:var(--ink);box-shadow:var(--flota);border:1px solid var(--line);overflow:hidden}
 #ir-menu a{display:block;min-height:58px;padding:9px 16px;border-top:1px solid var(--line);color:inherit;text-decoration:none;font-size:17px;font-weight:600;line-height:1.25}#ir-menu a:first-child{border-top:0}
 #ir-menu small{display:block;font-size:14px;font-weight:400;color:var(--muted)}#ir-menu a:not([href]){background:var(--bg)}#ir-menu a:focus-visible{outline-offset:-3px}
