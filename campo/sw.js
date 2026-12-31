@@ -2,7 +2,7 @@
    Al cambiar cualquier archivo de la lista hay que subir VERSION: si no, los teléfonos siguen con la copia vieja.
    Una versión nueva se instala completa o no se instala. Apenas está lista reemplaza a la anterior y la página se recarga sola
    cuando no hay nada a medio cargar (ver "recargar" en index.html). Al subir VERSION, subir también el ?v= de nube.js en campo y coe. */
-const VERSION = 'campo-12';
+const VERSION = 'campo-13';
 const ARCHIVOS = ['./index.html', './manifest.webmanifest', './icono-180.png', './icono-512.png', '../base.json', '../nube.js',
   '../coe/calles.json', '../coe/capas-coe.json', '../coe/logo-sar.png', '../coe/inter.woff2'];
 
