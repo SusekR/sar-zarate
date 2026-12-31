@@ -410,6 +410,9 @@ function registrar(clase,datos){const e={id:uuid(),clase,t:Date.now(),recibido:D
   
   if(!DEMO){e.v=2;guardarPend();setTimeout(sincronizar,20)}derivar();pintar();return e}
 
+/* privacidad: la ubicación de una persona fuera del mapa no se usa ni se muestra. Campo ya no la manda; queda en registros viejos. Igual en campo */
+const cuidar=e=>e.pos&&!enMapa(aMarco(e.pos))?{...e,pos:null}:e;
+
 /* ---------- conexión: cada 10 segundos ---------- */
 let cursor=null, enCurso=false, repetir=false, ultimaOk=0, primera=true;const PEND='sar-coe-pendientes';
 function guardarPend(){try{localStorage.setItem(PEND,JSON.stringify(EV.filter(e=>e.equipo==='COE'&&!e.enviado)))}catch(x){}}
@@ -417,7 +420,7 @@ async function sincronizar(){
   if(DEMO)return;if(enCurso){repetir=true;return}enCurso=true;
   try{
     for(const e of EV.filter(e=>e.equipo==='COE'&&!e.enviado)){try{e.recibido=e.enviado=await NUBE.enviar(e);guardarPend()}catch(x){if(!x.rechazado)throw x}}
-    const r=await NUBE.traer(cursor),hay=new Map(EV.map(e=>[e.id,e])),n=r.eventos.filter(e=>!hay.get(e.id)?.enviado);
+    const r=await NUBE.traer(cursor),hay=new Map(EV.map(e=>[e.id,e])),n=r.eventos.filter(e=>!hay.get(e.id)?.enviado).map(cuidar);
     for(const e of n)hay.set(e.id,{...e,enviado:e.recibido});EV=[...hay.values()];cursor=r.cursor;ultimaOk=Date.now();
     pintar();if(!primera)anunciar(n);primera=false;
   }catch(x){pintarConexion()}

@@ -34,6 +34,7 @@ Cuidados:
 - La zona de un equipo se calcula en `equipos`, dentro de `nube.js`: vale lo último entre la orden del COE y la zona elegida al entrar, por la hora del servidor.
 - La zona de un incidente es la del lugar marcado (`zonaEn`, en `nube.js`). El `area` del registro es la del equipo que lo marcó.
 - El permiso de ubicación solo lo da la persona. `gpsErr`, en `campo/index.html`, dice en qué está: se puede pedir, está bloqueado o no hay señal. Los pasos por teléfono y navegador están en `pasosUbicacion`: revisarlos si cambian los menús.
+- Dónde está una persona fuera del mapa no se guarda ni se envía (`posActual` y `cuidar`, en `campo/index.html`), y el COE la ignora si llega en un registro viejo.
 - Un campo nuevo en los registros hay que sumarlo en `limpiar`, dentro de `nube.js`, o se pierde.
 - `campo/` y `coe/` comparten código copiado (zonas, direcciones, ayuda cerca): si cambia en una, cambiarlo en la otra.
 - No subir nunca datos de personas reales.

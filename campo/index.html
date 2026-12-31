@@ -191,6 +191,8 @@ const deFoto=([x,y])=>{const w=G[2][0]*x+G[2][1]*y+1;return[(G[0][0]*x+G[0][1]*y
 const aLatLon=([x,y])=>{const u=UM*(x+GR.X0),v=UM*(y+GR.Y0);return{lat:GR.LAT+(u*GR.b-v*GR.a)/GR.KY,lon:GR.LON+(u*GR.a+v*GR.b)/GR.KX}};
 const aMarco=({lat,lon})=>{const E=(lon-GR.LON)*GR.KX,N=(lat-GR.LAT)*GR.KY;return[(GR.a*E+GR.b*N)/UM-GR.X0,(GR.b*E-GR.a*N)/UM-GR.Y0]};
 const enMapa=([x,y])=>x>0&&x<2241&&y>0&&y<1958;
+/* privacidad: dónde está una persona fuera del mapa no se guarda, no se envía ni se muestra, tampoco si llega en un registro viejo */
+const afuera=e=>!!e.pos&&!enMapa(aMarco(e.pos)), cuidar=e=>afuera(e)?{...e,pos:null}:e;
 
 /* barrios del plano 2025, en coordenadas de la foto, copiados de site/index.html */
 const AREAS={
@@ -274,7 +276,7 @@ async function sincronizar(){
     for(const e of EV.filter(e=>e.v===2&&!e.enviado).sort((a,b)=>a.t-b.t)){
       let h;try{h=await NUBE.enviar(e)}catch(x){if(x.rechazado)continue;throw x}
       e.enviado=h;await tx('eventos','readwrite',s=>s.put(e))}
-    const pedido=Date.now(),r=await NUBE.traer(cursor),hay=new Map(EV.map(e=>[e.id,e])),n=r.eventos.filter(e=>!hay.get(e.id)?.enviado).map(({recibido,...e})=>({...e,enviado:recibido}));
+    const pedido=Date.now(),r=await NUBE.traer(cursor),hay=new Map(EV.map(e=>[e.id,e])),n=r.eventos.filter(e=>!hay.get(e.id)?.enviado).map(({recibido,...e})=>cuidar({...e,enviado:recibido}));
     if(n.length){await tx('eventos','readwrite',s=>{for(const e of n)s.put(e)});for(const e of n)hay.set(e.id,e);EV=[...hay.values()]}
     if(r.cursor!==cursor){cursor=r.cursor;await poner('cursor',cursor)}
     if(sesion.entrada<=pedido&&!sesion.desde&&r.hora){sesion.desde=r.hora-(Date.now()-sesion.entrada);await poner('sesion',sesion)}
@@ -305,7 +307,7 @@ addEventListener('online',()=>sincronizar());document.addEventListener('visibili
 /* ---------- ubicación ---------- */
 let pos=null, gpsErr='', vigia=null, ejemplo=false;
 const edad=()=>pos?Date.now()-pos.t:Infinity, fresca=()=>edad()<60000;
-const posActual=()=>pos&&edad()<600000?{lat:pos.lat,lon:pos.lon,precision:pos.acc,antiguedad:Math.round(edad()/1000),...(pos.ej?{ejemplo:true}:{})}:null;
+const posActual=()=>pos&&edad()<600000&&enMapa(aMarco(pos))?{lat:pos.lat,lon:pos.lon,precision:pos.acc,antiguedad:Math.round(edad()/1000),...(pos.ej?{ejemplo:true}:{})}:null;
 /* gpsErr: '' anda o está buscando · 'falta' todavía no dio permiso y se puede pedir · 'negado' bloqueada, solo se arregla en los ajustes · 'sin' no hay señal
    insistio: la persona tocó un botón para activarla, así que hay que mostrarle el resultado */
 let insistio=false, intentos=0, repite=false, turno=0;
@@ -529,7 +531,7 @@ function usarLugar(){const quieto=firmaV()===inicioCruz;
   guardarBorrador();modo='hoja';pintar();borrador.tipo?hojaForm():hojaTipos()}
 function hojaTipos(){modo='hoja';abrir('¿Qué encontraste?',dirHTML(borrador.lugar)+'<div class="tipos" style="margin-top:12px">'+Object.entries(TIPOS).map(([k,t])=>`<button type="button" data-tipo="${k}">${ic(t[1])}${t[0]}</button>`).join('')+'</div>','','Cancelar')}
 const guardarBorrador=()=>poner('borrador',borrador||undefined).catch(()=>{});
-function lugarGPS(){if(!borrador||borrador.lugar?.fuente==='mapa'||!pos||!fresca())return;
+function lugarGPS(){if(!borrador||borrador.lugar?.fuente==='mapa'||!enGPS())return;
   if(!borrador.lugar||pos.acc<borrador.lugar.precision){borrador.lugar={lat:pos.lat,lon:pos.lon,precision:pos.acc,fuente:pos.ej?'ejemplo':'gps'};pintarLugar()}}
 const lugarHTML=()=>{const l=borrador.lugar;return`<div class="lugar ${l?'':'falta'}" id="lugar"><b>${!l?'Sin ubicación: marcala en el mapa':l.fuente==='mapa'?'Lugar elegido en el mapa':'Donde está tu teléfono (±'+l.precision+' m)'}</b>${l?dirHTML(l):''}${l&&l.precision>50?'<span>Es poco precisa. Conviene corregirla en el mapa.</span>':''}<button type="button" class="b" data-h="ubicar">${l?'Mover en el mapa':'Marcar en el mapa'}</button></div>`};
 const pieHTML=()=>{const f=!borrador.prioridad?'Falta elegir la prioridad.':!borrador.lugar?'Falta la ubicación.':'';return`${f?`<p>${f}</p>`:''}<button type="button" class="b pri grande" data-h="guardar" ${f?'disabled':''}>Guardar incidente</button>`};
@@ -590,7 +592,7 @@ function pasosUbicacion(){const u=navigator.userAgent,B=t=>`<b>${t}</b>`,sale=()
   return['En este navegador',['Tocá el ícono que está a la izquierda de la dirección y permití la ubicación.',`Tocá ${B('Ya la activé')}.`],'']}
 function hojaUbicacion(){if(!TUBI[gpsErr])return;modo='hoja';
   const lista=p=>'<ol class="pasos">'+p.map(t=>`<li>${t}</li>`).join('')+'</ol>',pie=t=>`<div class="pila" style="margin-top:0"><button type="button" class="b pri grande" data-h="activar">${t}</button><button type="button" class="b" style="width:100%" data-h="cerrar">Seguir sin ubicación</button></div>`;
-  if(gpsErr==='falta')abrir(TUBI.falta,'<p>Así el COE ve dónde estás cada vez que registrás algo, y podés marcar un incidente donde estás parado.</p><p class="txt" style="margin-top:12px">El teléfono te va a preguntar: elegí <b>Permitir</b>. La app no te sigue cuando está cerrada.</p><p class="txt">Si no querés, entrás igual y marcás los incidentes a mano en el mapa.</p>',pie('Activar ubicación'),'');
+  if(gpsErr==='falta')abrir(TUBI.falta,'<p>Así el COE ve dónde estás cada vez que registrás algo, y podés marcar un incidente donde estás parado.</p><p class="txt" style="margin-top:12px">El teléfono te va a preguntar: elegí <b>Permitir</b>. Fuera de Zárate no se guarda dónde estás, y la app no te sigue cuando está cerrada.</p><p class="txt">Si no querés, entrás igual y marcás los incidentes a mano en el mapa.</p>',pie('Activar ubicación'),'');
   else if(gpsErr==='negado'){const[donde,pasos,extra]=pasosUbicacion(),directo='HTMLGeolocationElement'in window;
     abrir(TUBI.negado,`${repite?'<div class="radio">Todavía no funciona. Revisá los pasos.</div>':''}<p>El teléfono no le da permiso a esta página. Mientras tanto, el COE no ve dónde estás y los incidentes se marcan a mano en el mapa.</p>${directo?'<h3>Activala desde acá</h3><geolocation lang="es" accuracymode="precise"></geolocation><h3>Si el botón no funciona</h3>':`<h3>Cómo activarla: ${donde}</h3>`}${lista(pasos)}${extra?`<p class="txt" style="margin-top:12px">${extra}</p>`:''}`,pie('Ya la activé'),'');
     /* botón propio de Chrome 144 o posterior: es el único que puede volver a preguntar después de un "no" */
@@ -613,7 +615,7 @@ function hojaIngreso(){
   <label for="s-nombre">Tu nombre o un apodo</label><input id="s-nombre" type="text" autocomplete="off" maxlength="40" value="${esc(s.nombre)}">
   <label for="s-equipo">Equipo</label><select id="s-equipo">${s.equipo?'':nada('Elegí tu equipo')}${EQUIPOS.map(n=>`<option${n===s.equipo?' selected':''}>${n}</option>`).join('')}</select>
   <label for="s-area">Zona</label><select id="s-area">${s.area?'':nada('Elegí tu zona')}${Object.keys(AREAS).map(k=>`<option value="${k}"${k===s.area?' selected':''}>${letraZona(k)}</option>`).join('')}</select><p class="txt" style="margin-top:6px">El COE ve la zona que elegís. Si después te asigna otra, cambia sola y te avisa.</p>
-  <p class="txt" style="margin-top:16px">Al entrar te pedimos permiso para usar tu ubicación. Se guarda junto con cada cosa que registres; la app no te sigue cuando está cerrada.</p>`,'<button type="button" class="b pri grande" data-h="entrar">Entrar</button>',sesion?'Cancelar':'');
+  <p class="txt" style="margin-top:16px">Al entrar te pedimos permiso para usar tu ubicación. En Zárate se guarda junto con cada cosa que registres; fuera de Zárate no se guarda. La app no te sigue cuando está cerrada.</p>`,'<button type="button" class="b pri grande" data-h="entrar">Entrar</button>',sesion?'Cancelar':'');
 }
 hoja.addEventListener('input',e=>{if(e.target.id==='f-nota'&&borrador){borrador.nota=e.target.value;guardarBorrador()}});
 hoja.addEventListener('click',async e=>{
@@ -673,7 +675,10 @@ function entrar(alta){derivar();armarArea();tocado=false;encuadrar();pintar();pi
 function recuperar(){if(borrador&&!borrador.tipo&&!borrador.lugar)borrador=null;if(borrador){borrador.tipo?hojaForm():hojaTipos();avisar('Recuperamos el incidente que estabas cargando.')}}
 (async()=>{
   cargarBase();if('serviceWorker'in navigator)prepararOffline();else offline=false;
-  try{db=await abrirDB();EV=await tx('eventos','readonly',s=>s.getAll());sesion=await leer('sesion');cursor=await leer('cursor')||null;borrador=await leer('borrador')||null;AVISADO=await leer('avisado')||[];if(sesion)sesion.propia??=sesion.area}
+  try{db=await abrirDB();EV=await tx('eventos','readonly',s=>s.getAll());
+    /* lo que guardaron versiones anteriores a campo-16, enviado o sin enviar */
+    const v=EV.filter(afuera).map(cuidar);if(v.length){EV=EV.map(cuidar);await tx('eventos','readwrite',s=>{for(const e of v)s.put(e)}).catch(()=>{})}
+    sesion=await leer('sesion');cursor=await leer('cursor')||null;borrador=await leer('borrador')||null;AVISADO=await leer('avisado')||[];if(sesion)sesion.propia??=sesion.area}
   catch(e){abrir('No se puede usar en este teléfono','<p>El navegador no permite guardar datos. Si está en modo privado o incógnito, abrí la página en modo normal.</p>','','');return}
   /* teléfonos que probaron la versión anterior, con equipos SAR 1 a SAR 10 */
   const viejo=/^SAR (\d+)$/.exec(sesion?.equipo);if(viejo){sesion.equipo=EQUIPOS[viejo[1]-1];poner('sesion',sesion).catch(()=>{})}
