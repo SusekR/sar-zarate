@@ -152,6 +152,7 @@ h1,h2,h3,p{margin:0}
 /* el nombre del COE se lee siempre, también con el mapa alejado */
 .mk .sigla{font-size:13px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--m-halo);stroke-width:4px;text-anchor:middle}
 .hoja header .atras{display:flex;align-items:center;gap:5px;text-decoration:none}.hoja header .atras svg{flex:none;width:20px;height:20px}.hoja header:has(.atras){padding-left:8px}.hoja header:has(.atras) h2{font-size:18px}
+@media (max-width:365px){.cab{gap:6px;padding-left:8px}.cab button{padding:4px 7px}.hoja header{gap:6px}.hoja header .b{padding:4px 9px;font-size:14px}.hoja header .atras svg{width:17px;height:17px}.hoja header:has(.atras) h2{font-size:17px}}
 /* pregunta antes de borrar lo que se estaba cargando */
 .duda{position:fixed;inset:0;z-index:8;display:grid;align-items:end;justify-items:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:rgba(8,16,32,.55)}
 .duda>div{width:100%;max-width:460px;padding:20px;border-radius:16px;background:var(--panel);box-shadow:var(--flota)}.duda h2{font-size:20px;line-height:1.2}.duda p{margin:6px 0 16px}.duda .b{min-height:56px;font-size:16px}
