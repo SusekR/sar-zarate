@@ -1,6 +1,6 @@
 <!doctype html><html lang="es"><meta charset="utf-8"><meta name="robots" content="noindex"><title>Vista previa</title><body style="margin:0;display:flex;gap:14px;background:#888"><script>
 const P=ms=>new Promise(r=>setTimeout(r,ms)),J=s=>`document.querySelector(${JSON.stringify(s)}).click()`;
-const entrar=async w=>{if(w.eval(`!!$('s-nombre')`)){w.eval(`$('s-nombre').value='Ana';$('s-equipo').value='Alfa';$('s-area').value='G';`+J('[data-h=entrar]'));await P(900)}w.eval(`if(!hoja.hidden&&!borrador)cerrar()`)};
+const entrar=async w=>{if(w.eval(`!!$('s-nombre')`)){w.eval(`$('s-nombre').value='Ana';$('s-equipo').value='Alfa';$('s-area').value='G';`+J('[data-h=entrar]'));await P(900)}w.eval(`borrador=null;guardarBorrador();cerrar()`)};
 const marca=async w=>{await entrar(w);w.eval(J('[data-a=nuevo]'));await P(200);w.eval(`irA([V.x+V.w/2+20,V.y+V.w/2])`);w.eval(J('[data-a=usar]'));await P(200)};
 const E={campo:['campo/index.html',entrar],ubicar:['campo/index.html',async w=>{await entrar(w);w.eval(J('[data-a=nuevo]'))}],tipos:['campo/index.html',marca],form:['campo/index.html',async w=>{await marca(w);w.eval(J('[data-tipo=evacuacion]'));w.eval(J('[data-prio=media]'))}],
  largo:['campo/index.html',async w=>{await marca(w);w.eval(J('[data-tipo=desaparecida]'))}],duda:['campo/index.html',async w=>{await marca(w);w.eval(J('[data-tipo=evacuacion]'));w.eval(J('[data-h=descartar]'))}],
