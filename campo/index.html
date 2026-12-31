@@ -246,8 +246,9 @@ const abierto=i=>i.estado==='curso', mio=n=>n===sesion?.equipo, comoVoy=i=>i.eqs
 function derivar(){
   const corte=Math.max(0,...EV.filter(e=>e.clase==='reinicio').map(e=>e.enviado||0)),nulos=new Set(EV.filter(e=>e.clase==='anula').map(e=>e.ref)),todos=new Map();
   EV.sort((a,b)=>a.t-b.t);const L=EV.filter(e=>e.v===2&&!nulos.has(e.id)&&e.clase!=='anula'&&!(e.enviado&&e.enviado<=corte));enZona=false;
-  /* la zona la asigna el COE; si no asignó ninguna, vale la que se eligió al entrar */
-  if(sesion){ZONA=L.filter(e=>e.clase==='zona'&&mio(e.para)).pop()||null;sesion.area=ZONA?.zona||sesion.propia}
+  /* vale la zona que se eligió al entrar, salvo que el COE asigne otra después. Las órdenes anteriores a la entrada no cuentan.
+     "desde" es la hora de entrada según el servidor; hasta la primera conexión no se sabe y vale la elegida */
+  if(sesion){ZONA=L.filter(e=>e.clase==='zona'&&mio(e.para)&&(!sesion.entrada||sesion.desde&&e.enviado>sesion.desde)).pop()||null;sesion.area=ZONA?.zona||sesion.propia}
   for(const e of L){
     if(e.clase==='incidente')todos.set(e.id,NUBE.nuevo(e));
     else if(todos.has(e.ref))NUBE.aplicar(todos.get(e.ref),e);
@@ -269,6 +270,7 @@ async function sincronizar(){
     const r=await NUBE.traer(cursor),hay=new Map(EV.map(e=>[e.id,e])),n=r.eventos.filter(e=>!hay.get(e.id)?.enviado).map(({recibido,...e})=>({...e,enviado:recibido}));
     if(n.length){await tx('eventos','readwrite',s=>{for(const e of n)s.put(e)});for(const e of n)hay.set(e.id,e);EV=[...hay.values()]}
     if(r.cursor!==cursor){cursor=r.cursor;await poner('cursor',cursor)}
+    if(sesion.entrada&&!sesion.desde&&r.hora){sesion.desde=r.hora-(Date.now()-sesion.entrada);await poner('sesion',sesion)}
     conexion=true;const antes=sesion.area;derivar();if(sesion.area!==antes)cambioZona();
     await avisarCOE(n);
   }catch(x){conexion=false}
@@ -543,7 +545,7 @@ function hojaIngreso(){
   abrir('SAR Campo',`<img class="logo entero" src="../coe/logo-sar.png" width="500" height="190" alt="SAR, Cuerpo Argentino de Rescate"><p class="txt">Versión de prueba, sin contraseña. Lo que marques llega al COE y lo puede ver cualquiera que tenga el enlace: usá solo datos inventados.</p>
   <label for="s-nombre">Tu nombre o un apodo</label><input id="s-nombre" type="text" autocomplete="off" maxlength="40" value="${esc(s.nombre)}">
   <label for="s-equipo">Equipo</label><select id="s-equipo">${EQUIPOS.map(n=>`<option${n===s.equipo?' selected':''}>${n}</option>`).join('')}</select>
-  <label for="s-area">Zona</label><select id="s-area">${Object.keys(AREAS).map(k=>`<option value="${k}"${k===(s.propia||s.area)?' selected':''}>${letraZona(k)}</option>`).join('')}</select><p class="txt" style="margin-top:6px">Si el COE te asigna otra, cambia sola y te avisa.</p>
+  <label for="s-area">Zona</label><select id="s-area">${Object.keys(AREAS).map(k=>`<option value="${k}"${k===s.area?' selected':''}>${letraZona(k)}</option>`).join('')}</select><p class="txt" style="margin-top:6px">Si el COE te asigna otra, cambia sola y te avisa.</p>
   <p class="txt" style="margin-top:16px">Al entrar se pide tu ubicación. Se guarda junto con cada cosa que registres; la app no te sigue cuando está cerrada.</p>`,'<button type="button" class="b pri grande" data-h="entrar">Entrar</button>',sesion?'Cancelar':'');
 }
 hoja.addEventListener('input',e=>{if(e.target.id==='f-nota'&&borrador){borrador.nota=e.target.value;guardarBorrador()}});
@@ -565,7 +567,7 @@ hoja.addEventListener('click',async e=>{
   else if(d.h==='guardar')guardarIncidente(b);
   else if(d.h==='ver'){const id=b.parentNode.dataset.ref;cerrar();elegir(id)}
   else if(d.h==='entrar'){const n=$('s-nombre').value.trim();if(!n){avisar('Escribí tu nombre.');$('s-nombre').focus();return}
-    const s={nombre:n,equipo:$('s-equipo').value,area:$('s-area').value,propia:$('s-area').value};try{await poner('sesion',s)}catch(x){avisar(NO_GUARDO,null,true);return}
+    const s={nombre:n,equipo:$('s-equipo').value,area:$('s-area').value,propia:$('s-area').value,entrada:Date.now()};try{await poner('sesion',s)}catch(x){avisar(NO_GUARDO,null,true);return}
     sesion=s;if(ejemplo)alternarEjemplo();entrar();cerrar()}
   else if(d.h==='cambiar')hojaIngreso();
   else if(d.h==='ejemplo'){alternarEjemplo();cerrar();encuadrar()}
