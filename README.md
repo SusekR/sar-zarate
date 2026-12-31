@@ -32,6 +32,7 @@ Cuidados:
 - **La copia local escribe en la misma base que la publicada.** Para probar el COE sin tocarla, usar `?ejemplo`.
 - Si cambia algún archivo de la lista de `campo/sw.js`, subir `VERSION` ahí mismo. Si no, los teléfonos siguen con la versión vieja. Si cambia `nube.js`, subir también su `?v=` en `campo/index.html` y `coe/index.html`.
 - La zona de un equipo se calcula en `equipos`, dentro de `nube.js`: vale lo último entre la orden del COE y la zona elegida al entrar, por la hora del servidor.
+- La zona de un incidente es la del lugar marcado (`zonaEn`, en `nube.js`). El `area` del registro es la del equipo que lo marcó.
 - Un campo nuevo en los registros hay que sumarlo en `limpiar`, dentro de `nube.js`, o se pierde.
 - `campo/` y `coe/` comparten código copiado (zonas, direcciones, ayuda cerca): si cambia en una, cambiarlo en la otra.
 - No subir nunca datos de personas reales.

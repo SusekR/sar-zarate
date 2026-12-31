@@ -77,5 +77,13 @@ const NUBE=(()=>{
         if(suya&&e.clase==='llegada'){q.llego=true;q.fuera=false}
         if(suya&&e.clase==='salida'){q.llego=false;q.fuera=true}}}
     return M}
-  return{EQUIPOS,enviar,traer,limpiar,nuevo,aplicar,enOrden,equipos};
+  /* en qué zona cae un punto del mapa. Devuelve {z}: null si está fuera de todas, y entonces "cerca" es la más cercana y "m" a cuántos metros.
+     El borde cuenta como adentro; en un borde compartido vale la primera letra */
+  function zonaEn([x,y],polis,um){let cerca=null,m=Infinity;
+    for(const[z,ps]of Object.entries(polis))for(const p of ps){let d=false,l=Infinity;
+      for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[c,e]=p[j],u=c-a,v=e-b,t=Math.max(0,Math.min(1,((x-a)*u+(y-b)*v)/(u*u+v*v||1)));
+        if(b>y!==e>y&&x<u*(y-b)/v+a)d=!d;l=Math.min(l,Math.hypot(a+u*t-x,b+v*t-y)*um)}
+      if(d||l<=1)return{z};if(l<m){m=l;cerca=z}}
+    return{z:null,cerca,m}}
+  return{EQUIPOS,zonaEn,enviar,traer,limpiar,nuevo,aplicar,enOrden,equipos};
 })();

@@ -324,7 +324,7 @@ a.enl{display:flex;align-items:center;justify-content:center}.panel .txt{margin-
     <div id="b-lista"></div><button type="button" id="b-nada" hidden></button></div>
 </div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
-<script src="../nube.js?v=11"></script>
+<script src="../nube.js?v=12"></script>
 <script>
 'use strict';
 /* con ?ejemplo muestra datos inventados sin conectarse; sin eso, lo que mandan los teléfonos */
@@ -387,7 +387,7 @@ function derivar(){
   const corte=Math.max(0,...EV.filter(e=>e.clase==='reinicio').map(e=>e.recibido)),ent=new Map(EV.filter(e=>e.clase==='entrega').map(e=>[e.ref,e.recibido]));
   for(const e of EV){
     if(nulos.has(e.id)||['anula','entrega','reinicio'].includes(e.clase)||e.recibido<=corte)continue;valen.push(e);if(ent.has(e.id))e.entregado=ent.get(e.id);const coe=e.equipo==='COE',i=INC.get(e.ref);
-    if(e.clase==='incidente')INC.set(e.id,NUBE.nuevo(e));
+    if(e.clase==='incidente')INC.set(e.id,{...NUBE.nuevo(e),area:zonaLugar(e.lugar).z});
     else if(i)NUBE.aplicar(i,e);
     const nuevo=n=>({nombre:n,pos:null,contacto:0,ult:null});
     if(coe){if(e.clase==='contacto'){const q=EQ.get(e.para);if(q)q.contacto=e.t}
@@ -425,7 +425,7 @@ async function sincronizar(){
 }
 /* un aviso por vez: primero los pedidos de apoyo, después los incidentes nuevos y al final cómo van. Uno importante no lo tapa otro menor */
 function anunciar(n){
-  const que=i=>`${TIPOS[i.tipo][0].toLowerCase()} en ${AREAS[i.area][0]}`,ver=i=>['Ver',()=>abrir(i.id)],de=e=>{const i=INC.get(e.ref);return i?.hist.some(h=>h.id===e.id)?i:null};
+  const que=i=>`${TIPOS[i.tipo][0].toLowerCase()} ${enZona(i)}`,ver=i=>['Ver',()=>abrir(i.id)],de=e=>{const i=INC.get(e.ref);return i?.hist.some(h=>h.id===e.id)?i:null};
   const ap=n.map(e=>e.clase==='apoyo'&&INC.get(e.ref)).find(i=>i&&i.apoyo);if(ap)return avisar(`${ap.apoyo.equipo} PIDE APOYO: ${que(ap)}.`,ver(ap),true);
   if(quieto)return;const nv=n.map(e=>INC.get(e.id)).filter(i=>i&&!i.visto&&abierto(i)).sort(porUrgencia),i=nv[0];
   if(i)return avisar(`Nuevo de ${i.equipo}: ${que(i)}, prioridad ${PRIO[i.prioridad].toLowerCase()}.${nv.length>1?` Y ${nv.length-1} más.`:''}`,ver(i),i.prioridad==='alta');
@@ -519,6 +519,10 @@ const autor=e=>e.equipo==='COE'?(mira()?'COE':e.operador):mira()?e.equipo:`${e.e
 const demora=e=>e.recibido-e.t>120000?` · llegó al COE a las ${hora(e.recibido)}`:'';
 /* la letra va siempre primero: es lo que se busca de un vistazo y lo que se dice por radio */
 const letraZona=k=>`${k} · ${AREAS[k][0]}`;
+/* la zona de un incidente es la del lugar marcado, no la del equipo que lo marcó. Fuera de todas, i.area es null */
+const zonaLugar=l=>NUBE.zonaEn(aMarco(l),POLIS,UM), zonaInc=i=>i.area?letraZona(i.area):'Fuera de las zonas';
+const zonaFrase=l=>{const r=zonaLugar(l);return r.z?'Zona '+letraZona(r.z):'Fuera de las zonas'+(r.m<5000?`. La más cercana: ${letraZona(r.cerca)}, a unos ${lejos(r.m)}`:'')};
+const enZona=i=>i.area?'en '+AREAS[i.area][0]:'fuera de las zonas';
 const zona=a=>`${AREAS[a][0]} (zona ${a})`;
 const metros=(a,b)=>{const p=aMarco(a),q=aMarco(b);return Math.hypot(p[0]-q[0],p[1]-q[1])*UM}, dist=m=>m<30?'en el lugar':m<1000?`a unos ${Math.max(50,Math.round(m/50)*50)} m`:`a unos ${(m/1000).toFixed(1).replace('.',',')} km`;
 /* cada incidente contesta tres cosas: qué pasa y dónde, cómo va, quién está a cargo */
@@ -530,7 +534,7 @@ function comoVa(i){if(!abierto(i))return[ESTADO[i.estado],0];if(i.apoyo)return['
 const quien_=i=>(i.apoyo?i.apoyo.equipo:susEquipos(i)[0][0])+(i.eqs.size>1?' +'+(i.eqs.size-1):'');
 const corto=t=>{const m=Math.max(0,Math.floor((Date.now()-t)/60000));return m<1?'recién':m<60?m+' min':`${Math.floor(m/60)} h ${m%60}`};
 const oficial=n=>mira()||!hayOficiales()?'':OFICIAL[n]?'oficial '+esc(OFICIAL[n]):'oficial a definir';
-function itemHTML(i){const[s,o]=comoVa(i),n=quien_(i);return`<button type="button" class="item" data-ver="${i.id}" style="--c:var(--${i.prioridad})">${ic(TIPOS[i.tipo][1])}<b>${TIPOS[i.tipo][0]}</b><span class="va${o?' ojo':''}">${n?`<strong>${esc(n)}</strong>`:''}${s}</span><span class="det"><strong>${PRIO[i.prioridad]}</strong> · ${corto(i.t)} · ${letraZona(i.area)}</span></button>`}
+function itemHTML(i){const[s,o]=comoVa(i),n=quien_(i);return`<button type="button" class="item" data-ver="${i.id}" style="--c:var(--${i.prioridad})">${ic(TIPOS[i.tipo][1])}<b>${TIPOS[i.tipo][0]}</b><span class="va${o?' ojo':''}">${n?`<strong>${esc(n)}</strong>`:''}${s}</span><span class="det"><strong>${PRIO[i.prioridad]}</strong> · ${corto(i.t)} · ${zonaInc(i)}</span></button>`}
 function listaHTML(){
   const t=[...INC.values()].sort(porUrgencia),fin=t.filter(i=>!abierto(i)).sort((a,b)=>b.t-a.t);
   if(cerrados)return`<button type="button" class="b" data-a="abiertos">← Activos</button><h3>Resueltos (${fin.length})</h3>${fin.map(itemHTML).join('')||'<p class="txt">Ninguno.</p>'}`;
@@ -573,7 +577,7 @@ function verCerca(l,c){const a=aMarco(l),b=c.p,M=mapa.getBoundingClientRect(),P=
   const k=Math.max(Math.abs(a[0]-b[0])/((x1-x0)*.6),Math.abs(a[1]-b[1])/((y1-y0)*(bajo?.2:.45)),.25),abajo=a[1]<=b[1];tocado=true;V.w=k*mapa.clientWidth;V.x=(a[0]+b[0])/2-(x0+x1)/2*k;V.y=(a[1]+b[1])/2-((y0+y1)/2+(bajo?abajo?-22:22:0))*k;
   const g=$('g-cerca');globo=cercano={abajo,p:b,n:c.n,d:`${c.q}, a ${lejos(c.m)}`};fijado=true;vista();g.textContent='';el('circle',{r:13,fill:'none',stroke:'var(--ink)','stroke-width':3},marca(g,b));el('circle',{r:4,fill:'var(--ink)'},g.lastChild)}
 fetch('calles.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{CA=j;pintar()},()=>{});
-const textoLugar=i=>{const d=direccion(i.lugar),c=`${i.lugar.lat.toFixed(6)},${i.lugar.lon.toFixed(6)}`;return[`${TIPOS[i.tipo][0]}, prioridad ${PRIO[i.prioridad].toLowerCase()}`,d&&[d.calle,d.entre].filter(Boolean).join(', '),`${AREAS[i.area][0]}, Zárate`,c,`https://maps.google.com/?q=${c}`].filter(Boolean).join('\n')};
+const textoLugar=i=>{const d=direccion(i.lugar),c=`${i.lugar.lat.toFixed(6)},${i.lugar.lon.toFixed(6)}`;return[`${TIPOS[i.tipo][0]}, prioridad ${PRIO[i.prioridad].toLowerCase()}`,d&&[d.calle,d.entre].filter(Boolean).join(', '),i.area?`${AREAS[i.area][0]}, Zárate`:'Zárate',c,`https://maps.google.com/?q=${c}`].filter(Boolean).join('\n')};
 /* acciones a la vista: [texto corto, explicación, ícono]. "Resuelto" se puede deshacer; "Descartar" pide el motivo */
 const MINI={nota:['Nota','Agregar una nota','<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500"/>'],cerrar:['Resuelto','Resuelto, avisaron por radio','<path d="M4.500 12.500l5 5L20 7"/>'],descartar:['Descartar','Descartar, es un error','<circle cx="12" cy="12" r="8.500"/><path d="M6 6l12 12"/>'],reabrir:['Reabrir','Reabrir el incidente','<path d="M5 12a7 7 0 1 0 2.200-5.100M4.500 4v4.500H9"/>']};
 const A=k=>`<button type="button" data-a="${k}" title="${MINI[k][1]}" aria-label="${MINI[k][1]}">${ic(MINI[k][2])}${MINI[k][0]}</button>`;
@@ -598,7 +602,7 @@ function detalleHTML(i){
   <p class="donde"><b style="color:var(--${i.prioridad})">${PRIO[i.prioridad]}</b> · ${corto(i.t)}</p>
   ${gente?`<p class="gente">${gente}</p>`:''}${o&&i.nota?`<p class="frase">${esc(i.nota)}</p>`:''}
   ${i.apoyo?`<p class="va ojo pide">${esc(i.apoyo.equipo)} pide apoyo · ${corto(i.apoyo.t)}${o&&i.apoyo.nota?`<small>${esc(i.apoyo.nota)}</small>`:''}</p>`:''}${fin?`<p class="va">${ESTADO[i.estado]}</p>`:''}${i.apoyo?q:''}
-  <div class="bloque"><button type="button" class="cop" data-a="copiar" title="Copiar la dirección para mandarla en un mensaje">Copiar dirección</button><h3>Dónde</h3><p class="dir">${dir?`<b>${esc(dir.calle)}</b>${dir.entre?`<span>${esc(dir.entre)}</span>`:''}<span>Zona ${letraZona(i.area)}</span>`:`<b>Zona ${letraZona(i.area)}</b>`}</p></div>
+  <div class="bloque"><button type="button" class="cop" data-a="copiar" title="Copiar la dirección para mandarla en un mensaje">Copiar dirección</button><h3>Dónde</h3><p class="dir">${dir?`<b>${esc(dir.calle)}</b>${dir.entre?`<span>${esc(dir.entre)}</span>`:''}<span>${zonaFrase(l)}</span>`:`<b>${zonaFrase(l)}</b>`}</p></div>
   <div class="bloque"><h3>${i.eqs.size>1?'Equipos':'Equipo'}</h3></div><div class="eqs">${susEquipos(i).map(([n,x])=>{const[s,ojo]=equipoVa(n,x);return`<p><span><b>${esc(n)}</b><small>${oficial(n)}</small></span>${fin?'':`<span class="va${ojo?' ojo':''}">${s}</span>`}</p>`}).join('')}</div>
   ${!o||pide||elegir?'':`<div class="mini">${o?A('nota')+(fin?A('reabrir'):A('cerrar')+A('descartar')):''}</div>`}
   ${i.apoyo?'':q}
@@ -694,10 +698,10 @@ const ZONA={'Alfa':'E','Bravo':'G','Charlie':'D','Delta':'C','Echo':'H','Foxtrot
 function ej(id,eq,clase,min,dx,dy,datos={},lleg=min){const p=punto(ZONA[eq],dx,dy);EV.push({id,clase,t:AHORA-min*60000,recibido:AHORA-lleg*60000,equipo:eq,operador:'operador de ejemplo',area:ZONA[eq],pos:{...p,precision:9},prueba:true,...(clase==='incidente'?{lugar:{...p,precision:9,fuente:'gps'},personas:null,atencion:[],nota:''}:{}),...datos})}
 function ejCoe(clase,min,datos){EV.push({id:uuid(),clase,t:AHORA-min*60000,recibido:AHORA-min*60000,equipo:'COE',operador:COORD,prueba:true,...datos})}
 for(const[eq,m]of[['Alfa',150],['Bravo',141],['Charlie',133],['Delta',160],['Echo',128],['Foxtrot',55]])ej(uuid(),eq,'llegada',m,0,0);
-ej('i1','Alfa','incidente',4,-55,-20,{tipo:'peligro',prioridad:'alta',personas:3,atencion:['ninos','movilidad'],nota:'Techo de una casa baja, agua por la cintura (ejemplo).'});
+ej('i1','Alfa','incidente',4,-20,-10,{tipo:'peligro',prioridad:'alta',personas:3,atencion:['ninos','movilidad'],nota:'Techo de una casa baja, agua por la cintura (ejemplo).'});
 ej('i2','Bravo','incidente',9,60,-10,{tipo:'camino',prioridad:'media',nota:'Árbol caído, pasa solo a pie (ejemplo).'});
-ej('i3','Alfa','incidente',72,45,50,{tipo:'evacuacion',prioridad:'alta',personas:5,atencion:['mayores']});
-ejCoe('vista',70,{ref:'i3'});ej(uuid(),'Alfa','estado',21,45,50,{ref:'i3',estado:'resuelta',nota:'Cinco personas trasladadas al Centro 3 (ejemplo).'});
+ej('i3','Alfa','incidente',72,10,60,{tipo:'evacuacion',prioridad:'alta',personas:5,atencion:['mayores']});
+ejCoe('vista',70,{ref:'i3'});ej(uuid(),'Alfa','estado',21,10,60,{ref:'i3',estado:'resuelta',nota:'Cinco personas trasladadas al Centro 3 (ejemplo).'});
 ej('i4','Charlie','incidente',46,-10,15,{tipo:'medica',prioridad:'alta',personas:1,atencion:['mayores']},31);
 ejCoe('vista',29,{ref:'i4'});ej(uuid(),'Charlie','estado',14,-10,15,{ref:'i4',estado:'curso'});
 ej('i5','Echo','incidente',95,20,30,{tipo:'evacuacion',prioridad:'media',personas:2});ejCoe('estado',25,{ref:'i5',estado:'asignada',para:'Foxtrot'});ej(uuid(),'Foxtrot','estado',12,0,0,{ref:'i5',estado:'camino'});
@@ -706,7 +710,7 @@ ej('i7','Foxtrot','incidente',38,10,12,{tipo:'otro',prioridad:'baja',nota:'Embar
 ej(uuid(),'Bravo','sin_novedad',33,-50,5);ej(uuid(),'Echo','sin_novedad',84,-20,-10);ej(uuid(),'Delta','salida',75,0,0);
 for(const[eq,m,n]of[['Alfa',30,9],['Bravo',50,7],['Echo',88,5],['Delta',100,4]]){const[x,y]=aMarco(punto(ZONA[eq])),a=Math.floor(x/LADO),b=Math.floor(y/LADO);
   for(let k=0;k<n;k++){const c=(a-1+k%3)+'_'+(b-1+Math.floor(k/3));ej(uuid(),eq,'cuadro',m+n-k,0,0,{cuadro:c,revisado:true})}}
-let nSim=0;const SIM=[['Bravo','G','medica','alta',90,20],['Foxtrot','K','camino','media',30,20],['Charlie','D','evacuacion','media',20,-20],['Alfa','E','desaparecida','alta',-20,-60]];
+let nSim=0;const SIM=[['Bravo','G','medica','alta',90,20],['Foxtrot','K','camino','media',8,10],['Charlie','D','evacuacion','media',20,-20],['Alfa','E','desaparecida','alta',-20,-60]];
 $('sim-nuevo').onclick=()=>{const[eq,a,tipo,prioridad,dx,dy]=SIM[nSim%SIM.length],id=uuid(),p=punto(a,dx+18*Math.floor(nSim/SIM.length),dy),t=Date.now();nSim++;
   EV.push({id,clase:'incidente',t,recibido:t,equipo:eq,operador:'operador de ejemplo',area:a,pos:{...p,precision:9},lugar:{...p,precision:9,fuente:'gps'},tipo,prioridad,personas:null,atencion:[],nota:'Incidente simulado.',prueba:true});
   pintar();avisar(`Nuevo de ${eq}: ${TIPOS[tipo][0].toLowerCase()}, prioridad ${PRIO[prioridad].toLowerCase()}.`,['Ver',()=>abrir(id)],prioridad==='alta')};
@@ -714,7 +718,7 @@ $('sim-nuevo').onclick=()=>{const[eq,a,tipo,prioridad,dx,dy]=SIM[nSim%SIM.length
 let nAv=0;const AV=[['Alfa','i1','apoyo'],['Foxtrot','i5','curso'],['Foxtrot','i5','resuelta'],['Bravo','i2','resuelta'],['Alfa','i1','resuelta'],['Charlie','i4','resuelta']];
 $('sim-avance').onclick=()=>{let a;while((a=AV[nAv++])&&!abierto(INC.get(a[1])));if(!a){$('sim-avance').disabled=true;return avisar('No hay más avances de ejemplo.')}
   const i=INC.get(a[1]);if(a[2]==='apoyo'){ej(uuid(),a[0],'apoyo',0,0,0,{ref:a[1],pide:true,pos:{...i.lugar}});pintar();return anunciar([EV.find(e=>e.clase==='apoyo'&&e.ref===a[1])])}
-  ej(uuid(),a[0],'estado',0,0,0,{ref:a[1],estado:a[2],pos:{...i.lugar}});pintar();avisar(`${a[0]} ${a[2]==='curso'?'llegó':'resolvió'}: ${TIPOS[i.tipo][0].toLowerCase()} en ${AREAS[i.area][0]}.`)};
+  ej(uuid(),a[0],'estado',0,0,0,{ref:a[1],estado:a[2],pos:{...i.lugar}});pintar();avisar(`${a[0]} ${a[2]==='curso'?'llegó':'resolvió'}: ${TIPOS[i.tipo][0].toLowerCase()} ${enZona(i)}.`)};
 $('sim-senal').onclick=e=>{e.target.disabled=true;const ya=m=>({t:Date.now()-m*60000,recibido:Date.now()});
   ej(uuid(),'Echo','estado',0,20,30,{ref:'i5',estado:'resuelta',nota:'Las dos personas salieron por sus medios (ejemplo).',...ya(50)});
   ej(uuid(),'Echo','incidente',0,-30,-15,{tipo:'riesgo',prioridad:'alta',nota:'Olor a gas (ejemplo).',...ya(35)});
@@ -821,7 +825,7 @@ function encajar(){const ps=(tab==='eq'?enMapaEq().map(q=>q.pos):abiertos().map(
 /* cierra la tarjeta o la lista. Al tocar el mapa siempre vuelve a la vista completa; con la cruz, solo si nadie movió el mapa */
 function salir(todo){frenar(true);volar(()=>{guardarLista();if(todo)encuadrar()})}
 function foco(){if(pideZona)return null;const f={inc:new Set(),eq:new Set(),z:new Set(),p:[]},i=sel&&INC.get(sel),q=!i&&selEq&&elEquipo(selEq);
-  if(i){f.inc.add(i.id);i.eqs.forEach((_,n)=>f.eq.add(n));f.z.add(i.area)}
+  if(i){f.inc.add(i.id);i.eqs.forEach((_,n)=>f.eq.add(n));if(i.area)f.z.add(i.area)}
   else if(q){f.eq.add(q.nombre);suyos(q).forEach(x=>f.inc.add(x.id));if(zonaDe(q)&&!q.fuera){f.z.add(zonaDe(q))}}
   else if(grupo)grupo.split(',').forEach(x=>f.inc.add(x));
   else if(conLista()&&tab==='inc')abiertos().forEach(x=>f.inc.add(x.id));
