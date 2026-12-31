@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>prueba</title><body style="margin:0;display:flex;gap:12px;background:#888"><script>
+const q=new URLSearchParams(location.search),P=ms=>new Promise(r=>setTimeout(r,ms));
+for(const w of(q.get('w')||'390').split(',')){const f=document.createElement('iframe');f.src='index.html';f.title='w'+w;f.allow='clipboard-write; clipboard-read';f.style.cssText=`flex:none;width:${w}px;height:${q.get('h')||780}px;border:0;background:#fff`;
+f.onload=async()=>{const W=f.contentWindow,D=f.contentDocument,m=q.get('m');await P(600);
+ if(m==='abajo')D.scrollingElement.scrollTop=9999;
+ if(m){const niega={writeText:()=>Promise.reject(Error('no'))};if(m==='viejo'||m==='mano')Object.defineProperty(W.navigator,'clipboard',{value:m==='viejo'?undefined:niega});if(m==='mano')D.execCommand=()=>false}
+ const d=D.documentElement;f.title+=' ancho '+d.scrollWidth+'/'+d.clientWidth+' alto '+d.scrollHeight};document.body.append(f)}
+const T=document.createElement('textarea');T.title='pegar';T.style.cssText='flex:none;width:380px;height:200px;font-size:16px';document.body.append(T);
+</script>
