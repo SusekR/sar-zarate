@@ -18,7 +18,8 @@ HTML, CSS y JavaScript, sin bibliotecas ni compilación.
 | `index.html` | Entrada con tres botones |
 | `campo/` | App del teléfono. `sw.js` la guarda para usarla sin señal |
 | `coe/` | Pantalla del COE, y los datos que comparte con Campo |
-| `mapa/` | Mapa Zárate–Lima. Cada capa es un archivo de `mapa/datos/` y se baja al prenderla. No usa la base de registros |
+| `mapa/` | Mapa Zárate–Lima. Cada capa es un archivo de `mapa/datos/` y se baja al prenderla. Abre solo con la base. No usa la base de registros |
+| `menu.js` | Botón del logo, para volver a la entrada o cambiar de pantalla. Lo usan las tres |
 | `nube.js` | Conexión con la base y cálculo de cómo va cada incidente. La usan las dos pantallas |
 | `base.json` | Mapa base |
 
@@ -32,11 +33,14 @@ Los registros van a una base Firestore de Firebase, que no está en este reposit
 Cuidados:
 
 - **La copia local escribe en la misma base que la publicada.** Para probar el COE sin tocarla, usar `?ejemplo`.
-- Si cambia algún archivo de la lista de `campo/sw.js`, subir `VERSION` ahí mismo. Si no, los teléfonos siguen con la versión vieja. Si cambia `nube.js`, subir también su `?v=` en `campo/index.html` y `coe/index.html`.
+- Si cambia algún archivo de la lista de `campo/sw.js`, subir `VERSION` ahí mismo. Si no, los teléfonos siguen con la versión vieja. Si cambia `nube.js`, subir también su `?v=` en `campo/index.html` y `coe/index.html`. Si cambia `menu.js`, en esas dos y en `mapa/index.html`.
 - La zona de un equipo se calcula en `equipos`, dentro de `nube.js`: vale lo último entre la orden del COE y la zona elegida al entrar, por la hora del servidor.
 - La zona de un incidente es la del lugar marcado (`zonaEn`, en `nube.js`). El `area` del registro es la del equipo que lo marcó.
 - El permiso de ubicación solo lo da la persona. `gpsErr`, en `campo/index.html`, dice en qué está: se puede pedir, está bloqueado o no hay señal. Los pasos por teléfono y navegador están en `pasosUbicacion`: revisarlos si cambian los menús.
 - Dónde está una persona fuera del mapa no se guarda ni se envía (`posActual` y `cuidar`, en `campo/index.html`), y el COE la ignora si llega en un registro viejo.
+- El COE puede renombrar o mover los puntos de `coe/capas-coe.json`. Cada cambio es un registro de clase `punto` y vale el último, por la hora del servidor (`corregir`, en `nube.js`). El punto se reconoce por su nombre original: si ese nombre cambia en el archivo, se pierden sus cambios. "Empezar de cero" no los borra.
+- Los puntos con `"ruta":true` en `coe/capas-coe.json` se ven solo con Caminos prendido.
+- Una capa nueva de `mapa/` hay que sumarla a una sección de `SECCIONES`, en `mapa/index.html`, o no aparece en el panel.
 - Un campo nuevo en los registros hay que sumarlo en `limpiar`, dentro de `nube.js`, o se pierde.
 - `campo/` y `coe/` comparten código copiado (zonas, direcciones, ayuda cerca): si cambia en una, cambiarlo en la otra.
 - No subir nunca datos de personas reales.

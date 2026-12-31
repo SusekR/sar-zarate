@@ -5,7 +5,7 @@
 const NUBE=(()=>{
   const DOCS='projects/sar-campo-zarate/databases/(default)/documents', API='https://firestore.googleapis.com/v1/', COL=DOCS+'/pruebas/general/eventos';
   const EQUIPOS=['Alfa','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett'];
-  const LISTAS={clase:['incidente','estado','nota','cuadro','llegada','sin_novedad','salida','anula','vista','contacto','entrega','reinicio','zona','apoyo','ingreso'],
+  const LISTAS={clase:['incidente','estado','nota','cuadro','llegada','sin_novedad','salida','anula','vista','contacto','entrega','reinicio','zona','apoyo','ingreso','punto'],
     tipo:['peligro','medica','evacuacion','desaparecida','fallecida','riesgo','camino','otro'],prioridad:['alta','media','baja'],
     estado:['nueva','vista','asignada','camino','curso','resuelta','cerrada','descartada'],atencion:['ninos','mayores','movilidad'],area:[...'ABCDEFGHIJK']};
   async function pedir(url,cuerpo){const c=new AbortController(),r=setTimeout(()=>c.abort(),15000);
@@ -20,11 +20,13 @@ const NUBE=(()=>{
     const e={id,v:2,clase:o.clase,t:Math.min(o.t,recibido),recibido,equipo:o.equipo,operador:txt(o.operador,40),area:coe?null:o.area,pos:lugar(o.pos),prueba:true};
     if(typeof o.nota==='string')e.nota=txt(o.nota,1000);
     if(['estado','nota','anula','vista','entrega','apoyo'].includes(e.clase)){if(!ID.test(o.ref||''))return null;e.ref=o.ref}
-    if(['vista','contacto','reinicio','zona'].includes(e.clase)&&!coe||e.clase==='apoyo'&&coe)return null;
+    if(['vista','contacto','reinicio','zona','punto'].includes(e.clase)&&!coe||e.clase==='apoyo'&&coe)return null;
     if(e.clase==='estado'){if(!en('estado'))return null;e.estado=o.estado}
     if(o.para!=null){if(!EQUIPOS.includes(o.para))return null;e.para=o.para}
     if(e.clase==='zona'){if(!e.para||!LISTAS.area.includes(o.zona))return null;e.zona=o.zona}
     if(e.clase==='apoyo')e.pide=!!o.pide;
+    /* un punto del mapa con otro nombre o en otro lugar. Sin nombre ni lugar, vuelve al original */
+    if(e.clase==='punto'){if(!ID.test(o.ref||''))return null;e.ref=o.ref;const n=txt(o.nombre,60).replace(/\s+/g,' ').trim();if(n)e.nombre=n;if(o.lugar!=null){e.lugar=lugar(o.lugar);if(!e.lugar)return null}}
     if(e.clase==='ingreso'){if(coe||!num(o.desde))return null;e.desde=Math.min(o.desde,recibido)}
     if(coe&&e.para&&ID.test(o.atiende||''))e.atiende=o.atiende;
     if(e.clase==='cuadro'){if(!/^-?\d{1,4}_-?\d{1,4}$/.test(o.cuadro))return null;e.cuadro=o.cuadro;e.revisado=!!o.revisado}
@@ -85,5 +87,20 @@ const NUBE=(()=>{
         if(b>y!==e>y&&x<u*(y-b)/v+a)d=!d;l=Math.min(l,Math.hypot(a+u*t-x,b+v*t-y)*um)}
       if(d||l<=1)return{z};if(l<m){m=l;cerca=z}}
     return{z:null,cerca,m}}
-  return{EQUIPOS,zonaEn,enviar,traer,limpiar,nuevo,aplicar,enOrden,equipos};
+  /* ---------- puntos del mapa que el COE puede renombrar o mover: igual en el teléfono y en el COE ----------
+     El id sale del nombre original, el de REFS o el de capas-coe.json: si ese nombre cambia en el archivo, se pierde el cambio que hizo el COE.
+     Se llama de nuevo, con el mismo M, cuando termina de bajar D.
+     La base solo deja agregar, así que cada cambio es un registro entero y vale el último. "Empezar de cero" no los borra. */
+  const idPunto=(t,n)=>(t+'-'+n.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')).slice(0,60);
+  function puntosDe(REFS,D,M=new Map()){const suma=(t,o,n,p,poner)=>{const id=idPunto(t,n);if(M.has(id))return;o.pt=id;M.set(id,{id,t,n,p,poner,e:null})};
+    for(const r of REFS)if(!r.pt)suma('ref',r,r[2],r[1],(n,p)=>{r[1]=p;r[2]=n});
+    for(const t of['pasos','espera','salud','refugio','barrios'])for(const o of D?.[t]||[])suma(t,o,o.n,o.p,(n,p)=>{o.n=n;o.p=p});
+    return M}
+  /* pone en cada punto lo último que decidió el COE. "ubicar" pasa de lat y lon al mapa, y da null si queda afuera. Devuelve true si algo cambió */
+  function corregir(M,L,ubicar){const nulos=new Set(L.filter(e=>e.clase==='anula'&&e.equipo==='COE').map(e=>e.ref)),U=new Map();let hubo=false;
+    for(const e of enOrden(L.filter(e=>e.clase==='punto'&&!nulos.has(e.id))))U.set(e.ref,e);
+    for(const c of M.values()){const e=U.get(c.id),n=e?.nombre||c.n,p=e?.lugar&&ubicar(e.lugar)||c.p,firma=n+'|'+p;c.e=n!==c.n||p!==c.p?e:null;c.movido=p!==c.p;
+      if((c.firma??=c.n+'|'+c.p)!==firma){c.firma=firma;c.poner(n,p);hubo=true}}
+    return hubo}
+  return{EQUIPOS,zonaEn,enviar,traer,limpiar,nuevo,aplicar,enOrden,equipos,puntosDe,corregir};
 })();

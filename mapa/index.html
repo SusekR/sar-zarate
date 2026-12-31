@@ -21,13 +21,19 @@ body{background:var(--bg);color:var(--ink);font:400 17px/1.4 Inter,system-ui,-ap
 button,input{font:inherit;color:inherit}button{cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 h1,h2,h3,p{margin:0}[hidden]{display:none!important}
-#app{height:100vh;height:100dvh;display:grid;grid-template:auto auto minmax(0,1fr) / minmax(0,1fr);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#app{height:100vh;height:100dvh;display:grid;grid-template:auto auto auto minmax(0,1fr) / minmax(0,1fr);padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 .cab{display:flex;align-items:center;gap:8px 20px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px 16px;background:var(--panel);box-shadow:0 1px 0 var(--line)}
 .logo{flex:none;width:auto;height:50px}
 .cab h1{flex:1;min-width:0;font-size:22px;line-height:1.15;color:var(--accent);letter-spacing:-.015em}
-.cab a{flex:none;display:flex;align-items:center;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:4px 16px;font-size:16px;font-weight:600;color:var(--accent);text-decoration:none;background:var(--panel);box-shadow:var(--reposo)}
 .franja{background:#dfe6ef;font-size:14px;font-weight:600;text-align:center;padding:5px 10px;margin-top:1px}
-.mapa{grid-row:3;grid-column:1;position:relative;overflow:hidden;background:var(--m-tierra);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;min-height:0}
+/* secciones: cada botón prende o apaga un tema entero. El detalle, capa por capa, está en "Capas" */
+#temas{min-width:0;display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:8px 12px;background:var(--panel);box-shadow:0 1px 0 var(--line)}#temas::-webkit-scrollbar{display:none}
+#temas button{flex:none;min-height:42px;padding:4px 14px;border:1px solid var(--borde);border-radius:21px;background:var(--panel);color:var(--accent);font-size:15px;font-weight:600;white-space:nowrap}
+#temas button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}#temas button:focus-visible{outline-offset:-3px}
+/* referencias de lo que está prendido */
+#refs{position:absolute;left:8px;top:8px;max-width:min(300px,calc(100% - 16px));display:grid;gap:2px;padding:6px 12px 6px 8px;border:0;border-radius:10px;background:rgba(255,255,255,.93);box-shadow:var(--reposo);text-align:left;font-size:13px;font-weight:500;line-height:1.35}
+#refs span{display:flex;align-items:center;gap:6px;min-width:0}#refs span>b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#refs .pista{color:var(--muted)}
+.mapa{grid-row:4;grid-column:1;position:relative;overflow:hidden;background:var(--m-tierra);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;min-height:0}
 canvas{display:block;width:100%;height:100%}
 .zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}
 .zoom button{min-width:52px;height:52px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:var(--reposo);color:var(--accent);font-size:24px;font-weight:600;line-height:1;padding:0 6px;display:grid;place-items:center}
@@ -37,12 +43,12 @@ canvas{display:block;width:100%;height:100%}
 .escala span{position:absolute;bottom:5px;left:0;white-space:nowrap;font-size:12px;font-weight:700;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .attr{font-size:10px;color:var(--m-txt);text-shadow:0 0 3px #fff,0 0 3px #fff}
 /* botones de arriba en la computadora, de abajo en el teléfono */
-#menu{grid-row:3;grid-column:1;z-index:2;align-self:start;justify-self:end;margin:10px;display:flex;border-radius:12px;background:var(--panel);overflow:hidden;box-shadow:var(--reposo)}
+#menu{grid-row:4;grid-column:1;z-index:2;align-self:start;justify-self:end;margin:10px;display:flex;border-radius:12px;background:var(--panel);overflow:hidden;box-shadow:var(--reposo)}
 #menu button{display:flex;align-items:center;gap:8px;min-height:54px;padding:6px 18px;border:0;border-left:1px solid var(--line);background:none;font-weight:600;line-height:1.15}
 #menu button:first-child{border-left:0}#menu svg{width:24px;height:24px;flex:none;color:var(--accent)}
 #menu button[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}#menu button[aria-pressed=true] svg{color:inherit}#menu button:focus-visible{outline-offset:-4px}
 /* tarjeta que flota sobre el mapa */
-.panel{grid-row:3;grid-column:1;z-index:4;align-self:start;justify-self:start;position:relative;display:flex;flex-direction:column;width:390px;max-height:calc(100% - 20px);margin:10px;border-radius:16px;background:var(--panel);overflow:hidden;box-shadow:var(--flota)}
+.panel{grid-row:4;grid-column:1;z-index:4;align-self:start;justify-self:start;position:relative;display:flex;flex-direction:column;width:390px;max-height:calc(100% - 20px);margin:10px;border-radius:16px;background:var(--panel);overflow:hidden;box-shadow:var(--flota)}
 .p-cab{flex:none;display:flex;align-items:center;gap:8px;padding:8px 6px 8px 16px;border-bottom:1px solid var(--line)}
 .p-cab h2{flex:1;min-width:0;font-size:20px;line-height:1.2;letter-spacing:-.01em;outline:none}
 .p-cab button{flex:none;min-width:46px;height:46px;border:0;border-radius:10px;background:none;font-size:20px;color:var(--accent)}.p-cab button:hover{background:var(--bg)}
@@ -53,11 +59,14 @@ canvas{display:block;width:100%;height:100%}
 .b.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}.b.ancho{width:100%;margin-top:12px}
 .buscar{display:block;width:100%;min-height:50px;border:2px solid var(--line);border-radius:10px;background:var(--panel);padding:8px 14px;font-size:17px;margin-bottom:8px}
 /* capas */
-.grupo{border-top:1px solid var(--line);margin:0 -16px;padding:0 16px}.grupo:first-of-type{border-top:0}
-.grupo>summary{list-style:none;display:flex;align-items:center;gap:8px;min-height:52px;cursor:pointer;font-weight:600;line-height:1.2}
-.grupo>summary::-webkit-details-marker{display:none}.grupo>summary::after{content:"";flex:none;width:9px;height:9px;border:solid var(--accent);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-2px,-2px)}
-.grupo[open]>summary::after{transform:rotate(-135deg) translate(-2px,-2px)}
-.grupo>summary small{margin-left:auto;font-size:14px;font-weight:600;color:var(--muted);white-space:nowrap}.grupo>summary small.hay{color:var(--accent)}
+.grupo{border-top:1px solid var(--line);margin:0 -16px;padding:0 16px}
+.g-cab{display:flex;align-items:center;min-height:56px}.g-cab label{flex:none;display:grid;place-items:center;width:58px;height:56px;margin-left:-10px;cursor:pointer}
+/* interruptor de la sección */
+.llave{appearance:none;-webkit-appearance:none;position:relative;width:46px;height:28px;margin:0;border-radius:14px;background:var(--borde);cursor:pointer;transition:background .15s}.llave::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .15s}
+.llave:checked{background:var(--accent)}.llave:checked::after{transform:translateX(18px)}
+.g-abre{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:56px;padding:4px 4px 4px 8px;border:0;background:none;text-align:left;font-weight:600;line-height:1.2}
+.g-abre span{flex:1;min-width:0}.g-abre small{display:block;font-size:14px;font-weight:400;color:var(--muted)}.g-abre small.hay{color:var(--accent);font-weight:600}
+.g-abre::after{content:"";flex:none;width:9px;height:9px;margin-right:6px;border:solid var(--accent);border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-2px,-2px)}.g-abre[aria-expanded=true]::after{transform:rotate(-135deg) translate(-2px,-2px)}
 .todas{display:flex;gap:8px;margin-bottom:4px}.todas button{min-height:40px;border:0;background:none;padding:0 12px 0 0;font-size:15px;font-weight:600;color:var(--accent);text-decoration:underline;text-underline-offset:3px}
 .capa{display:grid;grid-template-columns:24px 24px minmax(0,1fr);gap:0 10px;align-items:center;min-height:48px;padding:6px 0;border-top:1px solid var(--line);cursor:pointer;line-height:1.25;font-size:16px}
 .capa input{width:24px;height:24px;margin:0;accent-color:var(--accent);cursor:pointer}.capa.vacia{color:var(--muted);cursor:default}
@@ -87,24 +96,27 @@ canvas{display:block;width:100%;height:100%}
 @keyframes g{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){#carga::before{animation-duration:4s}}
 @media (min-width:821px) and (min-height:541px){.arriba{top:74px}}
 @media (max-width:820px) and (min-height:541px){
-  #app{grid-template-rows:auto auto minmax(0,1fr) auto}
-  #menu{grid-row:4;margin:0;justify-self:stretch;display:grid;grid-template-columns:repeat(4,1fr);border-radius:0;border-top:1px solid var(--line);box-shadow:none}
+  #app{grid-template-rows:auto auto auto minmax(0,1fr) auto}
+  #menu{grid-row:5;margin:0;justify-self:stretch;display:grid;grid-template-columns:repeat(4,1fr);border-radius:0;border-top:1px solid var(--line);box-shadow:none}
   #menu button{flex-direction:column;justify-content:center;gap:3px;min-height:66px;padding:6px 2px;font-size:14.5px}
   .panel{width:auto;justify-self:stretch;align-self:end;margin:8px;max-height:72%}
 }
 @media (max-width:820px),(max-height:540px){.logo{height:40px;width:43px;object-fit:cover;object-position:left}.cab{gap:8px 12px;padding-left:12px}.cab h1{font-size:18px}.franja{font-size:13px}}
 @media (orientation:landscape) and (max-height:540px){
-  .cab{padding-top:4px;padding-bottom:4px}.franja{padding:2px 10px;font-size:12px}#menu{margin:6px}#menu button{min-height:46px;padding:4px 12px;font-size:15px}.panel{width:330px;margin:6px;max-height:calc(100% - 12px)}
+  .cab{padding-top:4px;padding-bottom:4px}.franja{padding:2px 10px;font-size:12px}#temas{padding:4px 12px}#temas button{min-height:36px}#menu{margin:6px}#menu button{min-height:46px;padding:4px 12px;font-size:15px}.panel{width:330px;margin:6px;max-height:calc(100% - 12px)}
   .zoom{flex-direction:row}.zoom button{height:44px;min-width:44px}.con-panel #menu svg{display:none}.con-panel #menu button{padding:4px 8px}.arriba{top:62px}
 }
+@media (orientation:landscape) and (max-height:540px) and (max-width:700px){#menu svg{display:none}#menu button{padding:4px 9px}#refs{max-width:calc(100% - 330px)}}
 </style>
 </head>
 <body>
 <div id="app">
-  <header class="cab"><img class="logo" src="../coe/logo-sar.png" width="500" height="190" alt="SAR, Cuerpo Argentino de Rescate"><h1>Mapa Zárate–Lima</h1><a href="../index.html">Inicio</a></header>
+  <header class="cab"><button id="ir" data-aqui="mapa"><img class="logo" src="../coe/logo-sar.png" width="500" height="190" alt="SAR, Cuerpo Argentino de Rescate"></button><h1>Mapa Zárate–Lima</h1></header>
   <div class="franja">Orientativo: no es pronóstico ni indica zonas seguras.</div>
+  <nav id="temas" aria-label="Secciones para prender y apagar"></nav>
   <div class="mapa" id="mapa">
     <canvas id="lienzo" role="img" aria-label="Mapa de Zárate y Lima. Los lugares también se encuentran con el botón Buscar."></canvas>
+    <button type="button" id="refs" title="Abrir las capas" hidden></button>
     <div class="arriba"><div id="foco" hidden><span id="foco-t"></span><button type="button" id="foco-x">Ver todo</button></div><div id="medida" role="status" hidden><span id="medida-t"></span><button type="button" id="medida-b">Borrar</button></div><div id="aviso" role="status" hidden><span id="aviso-t"></span><button type="button" id="aviso-x">Cerrar</button></div><div id="carga" role="status" hidden>Cargando…</div></div>
     <div class="info"><div class="escala" id="escala"></div><div class="attr" id="attr"></div></div>
     <div class="zoom"><button type="button" id="z-gps" aria-label="Mostrar mi ubicación" title="Mi ubicación" aria-pressed="false"></button><button type="button" id="z-medir" aria-label="Medir distancias" title="Medir" aria-pressed="false"></button><button type="button" id="z-mas" aria-label="Acercar">+</button><button type="button" id="z-menos" aria-label="Alejar">−</button><button type="button" id="z-todo">Todo</button></div>
@@ -112,6 +124,7 @@ canvas{display:block;width:100%;height:100%}
   <nav id="menu" aria-label="Qué ver"></nav>
   <main class="panel" id="panel" hidden><div class="p-cab"><button type="button" id="p-volver" aria-label="Volver a la lista" hidden>←</button><h2 id="p-tit" tabindex="-1"></h2><button type="button" id="p-x" aria-label="Cerrar">✕</button></div><div id="cuerpo"></div></main>
 </div>
+<script src="../menu.js?v=1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), R=6378137, cont=$('mapa'), cv=$('lienzo'), ctx=cv.getContext('2d');
@@ -129,8 +142,25 @@ let D=null, OX=0, OY=0, ETQ=[], W=0, H=0, dpr=1, foco=null, resaltado=null, gps=
 const vista={cx:0,cy:0,s:10};
 /* mapa base con los colores de campo y COE. Las capas que informan algo conservan los colores del original, que son los de sus referencias */
 const BASE={calles_p:{stroke:'#fff',casing:'#b2bdca'},calles:{stroke:'#fff',casing:'#d2dae3'},rutas:{stroke:'#d5dce5',casing:'#8894a5'},agua:{fill:'#b3cfe6',stroke:'#9dbfdb'},arroyos:{stroke:'#6ea6d2'},tren:{stroke:'#7a8798'},est_tren:{color:'#48566a'},localidades:{color:'#0f1b2d',labelColor:'#0f1b2d'},partido:{stroke:'#48566a'},vecinos:{stroke:'#7f8da1',labelColor:'#48566a'}};
-/* estas dos vienen prendidas en el original; acá arrancan apagadas porque son las más pesadas */
-const APAGADAS=['edif','img_sombra'];
+/* ---------- secciones ----------
+   El mapa abre solo con la base: calles, rutas, agua y localidades. Antes abría con 34 capas prendidas y no se leía nada.
+   Cada sección tiene: nombre, botón de arriba (vacío si solo está en "Capas"), las capas que prende la primera vez y todas las que contiene.
+   Al apagarla y prenderla de nuevo vuelven las que la persona había elegido. Una capa nueva en indice.json hay que sumarla a una sección. */
+const SECCIONES=[
+  ['Zonas anegables','Zonas anegables',['img_cauce1','img_cauce2'],['img_cauce1','img_cauce2','img_rio2','an_areco','an_hum','an_islas']],
+  ['Inundación de mayo 2025','Mayo 2025',['acet_zonas','acet_trans','acet_notrans'],['acet_zonas','acet_trans','acet_notrans','acet_simb','acet_roja','acet_rojac','acet_naranja','sat_nueva','sat_habitual']],
+  ['Recursos e instalaciones','Recursos',['inst_op','salud','bomberos','seguridad'],['inst_op','salud','bomberos','seguridad','educ','publicos','verdes','heli','farm','puertos','muelles','agua_pot','electr','subest']],
+  ['Barrios','Barrios',['barrios_z','barrios_l'],['barrios_z','barrios_l','barrios_osm','barrios_plano']],
+  ['Cruces, tren y puentes','Cruces',['pasos','puentes','tren'],['pasos','puentes','tren','est_tren','vados','alcant','terc']],
+  ['Canales y desagües','Canales',['canales'],['canales']],
+  ['Estaciones del río','Río',['ina'],['ina','mareo']],
+  ['Alturas del terreno','Alturas',['img_rio'],['img_rio','manzanas','curvas','niv','acot','altos','edif','img_sombra']],
+  ['Límites','',['partido','vecinos'],['partido','vecinos','urbana']],
+  ['Fotos originales','',['foto11'],['foto11','foto08','foto09','foto10','foto10s','foto05','foto07','foto17','foto12','foto18']],
+  ['Mapa de base','',['calles_p','calles','rutas','agua','arroyos','localidades'],['calles_p','calles','rutas','agua','arroyos','localidades']]
+].map(([n,boton,ids,todas],i)=>({i,n,boton,ids,todas,base:n==='Mapa de base'}));
+/* nombres cortos para las referencias que van sobre el mapa */
+const CORTO={img_cauce1:'Muy bajo, junto a arroyos y canales',img_cauce2:'Bajo, junto a arroyos y canales',img_rio2:'Planicie baja del Paraná',an_areco:'Planicie del río Areco',an_hum:'Bañados y humedales',an_islas:'Islas del Delta',acet_zonas:'Se anegó en 2025',acet_trans:'Se podía pasar en 2025',acet_notrans:'No se podía pasar en 2025',acet_simb:'Símbolos del plano 2025',sat_nueva:'Agua vista por satélite, 22/05/2025',sat_habitual:'Agua habitual por satélite',inst_op:'COE, RDC y puntos de espera',salud:'Salud',bomberos:'Bomberos',seguridad:'Policía y seguridad',educ:'Escuelas y jardines',barrios_z:'Barrios de Zárate',barrios_l:'Barrios de Lima',ina:'Estaciones del INA',img_rio:'Altura sobre el río',pasos:'Pasos a nivel',tren:'Vías del tren',canales:'Canales y desagües'};
 const PED=new Map();let bajando=0;
 function pedir(url,como='json'){if(PED.has(url))return PED.get(url);const p=(async()=>{bajando++;pintarCarga();try{const r=await fetch('datos/'+url);if(!r.ok)throw Error(r.status);return await r[como]()}finally{bajando--;pintarCarga()}})();PED.set(url,p);p.catch(()=>PED.delete(url));return p}
 function pedirImagen(src){if(PED.has(src))return PED.get(src);const p=new Promise((si,no)=>{bajando++;pintarCarga();const i=new Image();i.onload=()=>{bajando--;pintarCarga();si(i)};i.onerror=()=>{bajando--;pintarCarga();no(Error('imagen'))};i.src='datos/'+src});PED.set(src,p);p.catch(()=>PED.delete(src));return p}
@@ -213,7 +243,8 @@ function dibujar(){
     if(e.k==='ruta'){ctx.font=letra(700,12);const w=ctx.measureText(e.t).width+10,j=[x-w/2,y-9,x+w/2,y+9];if(choca(j))continue;oc.push(j);ctx.fillStyle='#fff';ctx.strokeStyle='#48566a';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect?ctx.roundRect(j[0],j[1],w,18,4):ctx.rect(j[0],j[1],w,18);ctx.fill();ctx.stroke();ctx.fillStyle='#0f1b2d';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(e.t,x,y+.5);continue}
     const t=e.k==='agua'?12:e.z<3?12:11;ctx.font=letra(e.k==='agua'?'italic 600':500,t);const w=ctx.measureText(e.t).width,hh=Math.abs(Math.sin(e.a))*w/2+t/2,ww=Math.abs(Math.cos(e.a))*w/2+t/2,j=[x-ww,y-hh,x+ww,y+hh];if(choca(j))continue;oc.push(j);
     ctx.save();ctx.translate(x,y);ctx.rotate(e.a);texto(e.t,0,0,e.k==='agua'?'#1f5f94':'#3f4b5c');ctx.restore()}
-  for(const[c,f]of puntos){const e=c.estilo;if(!enVista(f.bb,20))continue;const[x,y]=aPant(f.x,f.y);simbolo(x,y,e);if(e.label&&f.e&&(!e.minZoom||z>=e.minZoom))etiq.push({x:f.x,y:f.y,t:f.e,e,p:1})}
+  const lug=new Set;/* el IGN trae Zárate dos veces: se dibuja una */
+  for(const[c,f]of puntos){const e=c.estilo;if(!enVista(f.bb,20)||c.id==='localidades'&&(lug.has(f.e)||!lug.add(f.e)))continue;const[x,y]=aPant(f.x,f.y);simbolo(x,y,e);if(e.label&&f.e&&(!e.minZoom||z>=e.minZoom))etiq.push({x:f.x,y:f.y,t:f.e,e,p:1})}
   if(resaltado){for(const f of resaltado)if(f.t==='P'){const[x,y]=aPant(f.x,f.y);ctx.beginPath();ctx.arc(x,y,17,0,7);ctx.lineWidth=4;ctx.strokeStyle='#002886';ctx.stroke()}else{mundo();ctx.lineWidth=7*s;ctx.strokeStyle='rgba(0,40,134,.6)';ctx.lineCap='round';ctx.stroke(f.path);ctx.setTransform(dpr,0,0,dpr,0,0)}}
   for(const i of etiq){let[x,y]=aPant(i.x,i.y);const e=i.e,t=Math.max(11,e.labelSize||12);ctx.font=letra(600,t);const w=ctx.measureText(i.t).width;if(i.p)x+=(e.size||5)+4;const j=i.p?[x,y-t/2,x+w,y+t/2]:[x-w/2,y-t/2,x+w/2,y+t/2];
     if(j[2]<0||j[0]>W||j[3]<0||j[1]>H||choca(j))continue;oc.push(j);texto(i.t,x,y,e.labelColor||'#0f1b2d',i.p?'left':'center')}
@@ -298,11 +329,24 @@ $('cuerpo').addEventListener('click',e=>{const b=e.target.closest('button');if(!
   else if(d.barrio)verFicha(BARRIOS.find(x=>x.id===d.barrio));
   else if(d.ir)irA(BUSCAR[d.ir]);
   else if('ver'in d){const x=dato;if(chico())cerrar();verBarrio(x)}
-  else if(d.todas){const[g,si]=d.todas.split('|');for(const o of deGrupo(D.grupos[g]))prender(o,si==='1');refrescarCapas();dibujarYa()}});
+  else if('limpiar'in d){for(const s of SECCIONES)if(!s.base&&hayEn(s))prenderSec(s,false);$('p-tit').focus({preventScroll:true})}
+  else if(d.abre){const i=+d.abre;ABIERTOS[ABIERTOS.has(i)?'delete':'add'](i);pintarPanel(true);$('cuerpo').querySelector(`[data-abre="${i}"]`)?.focus({preventScroll:true})}});
 
 /* ---------- capas ---------- */
-const deGrupo=g=>[...D.capas,...D.imagenes].filter(o=>o.grupo===g), esImagen=o=>!!o.src, vacia=o=>!esImagen(o)&&!o.n;
+const deSec=s=>s.todas.map(buscarCapa).filter(Boolean), hayEn=s=>deSec(s).some(o=>o.visible), esImagen=o=>!!o.src, vacia=o=>!esImagen(o)&&!o.n;
 function prender(o,si){if(vacia(o))return;o.visible=si;o.error=false}
+/* prende o apaga una sección entera. Al apagarla recuerda qué estaba elegido, en este teléfono */
+const ELEGIDO='sar-mapa-secciones';let ULTIMO={};try{const v=JSON.parse(localStorage.getItem(ELEGIDO)||'{}');if(v&&typeof v==='object'&&!Array.isArray(v))ULTIMO=v}catch(e){}
+function recordar(s){const v=deSec(s).filter(o=>o.visible).map(o=>o.id);if(!v.length)return;ULTIMO[s.n]=v;try{localStorage.setItem(ELEGIDO,JSON.stringify(ULTIMO))}catch(e){}}
+function prenderSec(s,si){if(!si)recordar(s);const u=ULTIMO[s.n],ids=!s.base&&Array.isArray(u)&&s.todas.some(i=>u.includes(i))?u:s.ids;for(const o of deSec(s))prender(o,si&&ids.includes(o.id));cambio()}
+function cambio(){resaltado=null;pintarTemas();refrescarCapas();dibujarYa()}
+function pintarTemas(){const n=$('temas');if(!n.children.length)n.innerHTML=SECCIONES.filter(s=>s.boton).map(s=>`<button type="button" data-s="${s.i}">${s.boton}</button>`).join('');
+  for(const b of n.children)b.setAttribute('aria-pressed',hayEn(SECCIONES[b.dataset.s]));
+  /* referencias: qué es cada color de lo que está prendido. La base no hace falta explicarla */
+  const l=SECCIONES.filter(s=>!s.base).flatMap(deSec).filter(o=>o.visible),r=$('refs');r.hidden=false;
+  r.innerHTML=l.length?l.slice(0,5).map(o=>`<span>${esImagen(o)?muestra(o).replace('style="',`style="opacity:${Math.min(1,o.opacidad+.15)};`):muestra(o)}<b>${esc(CORTO[o.id]||corto(o))}</b></span>`).join('')+(l.length>5?`<span class="pista">y ${l.length-5} más en Capas</span>`:''):'<span class="pista">Elegí arriba qué querés ver</span>'}
+$('temas').onclick=e=>{const b=e.target.closest('button');if(!b||!D)return;const s=SECCIONES[b.dataset.s];prenderSec(s,!hayEn(s))};
+$('refs').onclick=()=>{if(D&&abierto!=='capas'){lugar=null;abrir('capas')}};
 function muestra(o){const e=o.estilo||{},s=t=>`<i class="muestra" style="flex:none;${t}"></i>`;
   if(esImagen(o))return s('background:'+(o.leyenda?.length?o.leyenda.length>1?`linear-gradient(90deg,${o.leyenda.map(l=>l[1])})`:o.leyenda[0][1]:'linear-gradient(135deg,#cdd6e1,#7f8da1)'));
   if(o.leyenda)return s(`background:linear-gradient(90deg,${o.leyenda.map(l=>l[1])})`);
@@ -311,13 +355,13 @@ function muestra(o){const e=o.estilo||{},s=t=>`<i class="muestra" style="flex:no
   return s(`background:${e.color};width:14px;height:14px;margin:0 4px;border-radius:${['dot','circle','cross'].includes(e.symbol)?'50%':'2px'}`)}
 function estadoCapa(o){if(vacia(o))return'Sin datos en el mapa original';if(o.error)return'<span class="ojo">No se pudo cargar. Apagala y prendela para reintentar.</span>';
   const p=[];if(!esImagen(o))p.push(o.n===1?'1 elemento':o.n.toLocaleString('es-AR')+' elementos');if(o.cuadros)p.push('se baja por partes');else if(o.bytes>=PESADA&&!o.lista&&!o.img)p.push('baja '+peso(o.bytes));if(o.visible&&!esImagen(o)&&!porZoom(o,nivel()))p.push('<b>acercá el mapa para verla</b>');return p.join(' · ')}
-function capasHTML(){return D.grupos.map((g,i)=>{const l=deGrupo(g),n=l.filter(o=>o.visible&&!vacia(o)).length;return l.length?`<details class="grupo" data-g="${i}"${ABIERTOS.has(i)?' open':''}><summary><span>${esc(g)}</span><small class="${n?'hay':''}">${n} de ${l.length}</small></summary><div class="todas"><button type="button" data-todas="${i}|1">Prender todas</button><button type="button" data-todas="${i}|0">Apagar todas</button></div>${l.map(o=>{const v=vacia(o);return`<label class="capa${v?' vacia':''}"><input type="checkbox" data-c="${o.id}"${o.visible&&!v?' checked':''}${v?' disabled':''}>${muestra(o)}<span>${esc(o.titulo)}<small>${estadoCapa(o)}</small></span></label>${o.visible&&!v?extraHTML(o):''}`}).join('')}</details>`:''}).join('')+`<p class="txt" style="margin-top:14px">Datos del ${esc(D.generado)}. Fuentes: IGN, © colaboradores de OpenStreetMap, INA, Copernicus (ESA), Municipio y SAR.</p>`}
+function capasHTML(){const algo=SECCIONES.some(s=>!s.base&&hayEn(s));return`<p class="txt">El interruptor prende o apaga toda la sección. Tocá el nombre para elegir qué mostrar.</p>${algo?'<div class="todas"><button type="button" data-limpiar>Apagar todo</button></div>':''}`+SECCIONES.map(s=>{const l=deSec(s),v=l.filter(o=>o.visible).length,ab=ABIERTOS.has(s.i);
+  return`<section class="grupo"><div class="g-cab"><label><input type="checkbox" role="switch" class="llave" data-s="${s.i}" aria-label="${esc(s.n)}"${v?' checked':''}></label><button type="button" class="g-abre" data-abre="${s.i}" aria-expanded="${ab}"><span>${esc(s.n)}<small class="${v?'hay':''}">${v?`${v} de ${l.length} a la vista`:`${l.length===1?'1 capa':l.length+' capas'}`}</small></span></button></div>${ab?l.map(o=>{const n=vacia(o);return`<label class="capa${n?' vacia':''}"><input type="checkbox" data-c="${o.id}"${o.visible&&!n?' checked':''}${n?' disabled':''}>${muestra(o)}<span>${esc(corto(o))}<small>${estadoCapa(o)}</small></span></label>${o.visible&&!n?extraHTML(o):''}`}).join(''):''}</section>`}).join('')+`<p class="txt" style="margin-top:14px">Datos del ${esc(D.generado)}. Fuentes: IGN, © colaboradores de OpenStreetMap, INA, Copernicus (ESA), Municipio y SAR.</p>`}
 function extraHTML(o){let h='';if(o.leyenda?.length)h+=`<div class="ley">${o.leyenda.map(l=>`<span><i style="background:${l[1]}"></i>${esc(l[0])}</span>`).join('')}</div>`;if(esImagen(o))h+=`<label>Intensidad<input type="range" min="0.1" max="1" step="0.05" value="${o.opacidad}" data-op="${o.id}"></label>`;if(o.nota)h+=`<p class="nota">${esc(o.nota)}</p>`;return h?`<div class="extra">${h}</div>`:''}
 const buscarCapa=id=>[...D.capas,...D.imagenes].find(o=>o.id===id);
-function refrescarCapas(){if(abierto!=='capas'||document.activeElement?.type==='range')return;const id=document.activeElement?.dataset?.c;pintarPanel(true);if(id)$('cuerpo').querySelector(`[data-c="${id}"]`)?.focus({preventScroll:true})}
-$('cuerpo').addEventListener('change',e=>{const id=e.target.dataset.c;if(!id)return;prender(buscarCapa(id),e.target.checked);refrescarCapas();dibujarYa()});
+function refrescarCapas(){if(abierto!=='capas'||document.activeElement?.type==='range')return;const{c,s}=document.activeElement?.dataset||{};pintarPanel(true);if(c||s)$('cuerpo').querySelector(c?`[data-c="${c}"]`:`.llave[data-s="${s}"]`)?.focus({preventScroll:true})}
+$('cuerpo').addEventListener('change',e=>{const{c:id,s}=e.target.dataset;if(s)return prenderSec(SECCIONES[s],e.target.checked);if(!id)return;prender(buscarCapa(id),e.target.checked);const x=SECCIONES.find(x=>x.todas.includes(id));if(x)recordar(x);cambio()});
 $('cuerpo').addEventListener('input',e=>{const id=e.target.dataset.op;if(id){buscarCapa(id).opacidad=+e.target.value;dibujarYa()}});
-$('cuerpo').addEventListener('toggle',e=>{const g=e.target.dataset?.g;if(g!==undefined)ABIERTOS[e.target.open?'add':'delete'](+g)},true);
 
 /* ---------- buscador ---------- */
 async function cargarBuscador(){if(!BUSCAR)BUSCAR=(await pedir('buscar.json')).map(b=>Object.assign(b,{q:llano(b[0])}))}
@@ -325,7 +369,7 @@ function listaBuscar(){const q=llano($('q').value);if(!q){$('res').innerHTML='<p
   const r=[];BUSCAR.forEach((b,i)=>{const p=(' '+b.q).indexOf(' '+q);if(p>=0)r.push([b.q===q?0:p?2:1,i,b])});r.sort((a,b)=>a[0]-b[0]||a[2][0].localeCompare(b[2][0],'es',{numeric:true}));
   $('res').innerHTML=r.slice(0,40).map(([,i,b])=>`<button type="button" class="fila" data-ir="${i}"><span><b>${esc(b[0])}</b><small>${esc(b[1][0].toUpperCase()+b[1].slice(1))}</small></span></button>`).join('')+(r.length>40?`<p class="txt">Hay ${r.length-40} más. Escribí más letras.</p>`:'')||'<p class="txt">No lo encuentro. Probá con otra parte del nombre.</p>'}
 async function irA(b){if(b[4]){try{await cargarBarrios()}catch(e){return avisar('No se pudo cargar el barrio. Revisá la conexión.')}return verFicha(BARRIOS.find(x=>x.id===b[4]))}
-  const c=capa(b[2]);prender(c,true);cerrar();quitarFoco();const bb=[b[3][0]-OX,b[3][1]-OY,b[3][2]-OX,b[3][3]-OY];resaltado=null;encuadrar(bb,3);
+  const c=capa(b[2]);prender(c,true);pintarTemas();cerrar();quitarFoco();const bb=[b[3][0]-OX,b[3][1]-OY,b[3][2]-OX,b[3][3]-OY];resaltado=null;encuadrar(bb,3);
   try{if(!c.lista){c.pide=1;const j=await pedir(c.id+'.json');if(!c.lista){c.features=j.map(preparar);c.lista=true}}}catch(e){c.pide=0;return falla(c)}
   const cerca=f=>Math.abs(f.bb[0]-bb[0])<2&&Math.abs(f.bb[1]-bb[1])<2;resaltado=c.features.filter(f=>c.tipo==='P'||c.id==='acet_zonas'?cerca(f):(f.p.Nombre||f.p.Ruta)===b[0]);
   $('foco-t').textContent=b[0];$('foco').hidden=false;foco={};dibujarYa()}
@@ -368,8 +412,8 @@ $('medida-b').onclick=()=>{medidos=[];pintarMedida();dibujarYa()};
 $('attr').textContent='Información reunida por el SAR, por validar · © colaboradores de OpenStreetMap · IGN · INA · Copernicus';
 new ResizeObserver(medir).observe(cont);document.fonts?.ready.then(dibujarYa);
 pedir('indice.json').then(d=>{OX=(d.inicio[0]+d.inicio[2])/2;OY=(d.inicio[1]+d.inicio[3])/2;const caja=b=>[b[0]-OX,b[1]-OY,b[2]-OX,b[3]-OY];
-  for(const c of d.capas){c.features=[];Object.assign(c.estilo,BASE[c.id])}for(const i of d.imagenes)i.b=caja(i.bounds);d.altura.b=caja(d.altura.bounds);for(const o of[...d.capas,...d.imagenes])if(APAGADAS.includes(o.id))o.visible=false;
-  d.orden=[...d.capas].sort((a,b)=>(a.tipo==='A'?0:1)-(b.tipo==='A'?0:1));D=d;sumarEtq(d.etiquetas);medir();if(W)inicio()},()=>{avisar('No se pudo cargar el mapa. Revisá la conexión y volvé a abrirlo.');clearTimeout(avisar.r)});
+  for(const c of d.capas){c.features=[];Object.assign(c.estilo,BASE[c.id])}for(const i of d.imagenes)i.b=caja(i.bounds);d.altura.b=caja(d.altura.bounds);const base=SECCIONES.find(s=>s.base).ids;for(const o of[...d.capas,...d.imagenes])o.visible=base.includes(o.id);
+  d.orden=[...d.capas].sort((a,b)=>(a.tipo==='A'?0:1)-(b.tipo==='A'?0:1));D=d;sumarEtq(d.etiquetas.map(e=>e[5]==='ruta'?Object.assign([...e],{3:e[3].replace(/^R[NP] (?=\d)/,'Ruta ')}):e));pintarTemas();medir();if(W)inicio()},()=>{avisar('No se pudo cargar el mapa. Revisá la conexión y volvé a abrirlo.');clearTimeout(avisar.r)});
 </script>
 </body>
 </html>
