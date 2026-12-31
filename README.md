@@ -1,6 +1,6 @@
-# SAR Zárate
+# SAR Operaciones
 
-Coordinación de rescates por inundación en Zárate: los equipos marcan incidentes desde el teléfono y el COE los ve en el mapa, asigna zonas y manda equipos.
+Hoy funciona para Zárate. Coordinación de rescates por inundación: los equipos marcan incidentes desde el teléfono y el COE los ve en el mapa, asigna zonas y manda equipos.
 
 **Versión de prueba.** No hay contraseñas: usar solo datos inventados. No sirve para emergencias.
 
@@ -21,7 +21,7 @@ HTML, CSS y JavaScript, sin bibliotecas ni compilación.
 | `coe/` | Pantalla del COE, y los datos que comparte con Campo |
 | `mapa/` | Mapa Zárate–Lima. Cada capa es un archivo de `mapa/datos/` y se baja al prenderla. Abre con la base y la sección "Mayo 2025" (`abre`, en `SECCIONES`). No usa la base de registros |
 | `portal/` | Una tarjeta por página del SAR, para abrirla o copiar su enlace. Para sumar una, agregar una entrada en `PAGINAS`, en `portal/index.html`, y su imagen. No se enlaza desde la entrada |
-| `menu.js` | Botón del logo, para volver a la entrada o cambiar de pantalla. Lo usan las tres |
+| `menu.js` | Botón Inicio y el "atrás" del teléfono (`ATRAS`). Lo usan las tres pantallas |
 | `nube.js` | Conexión con la base y cálculo de cómo va cada incidente. La usan las dos pantallas |
 | `base.json` | Mapa base |
 
@@ -36,6 +36,7 @@ Cuidados:
 
 - **La copia local escribe en la misma base que la publicada.** Para probar el COE sin tocarla, usar `?ejemplo`.
 - Si cambia algún archivo de la lista de `campo/sw.js`, subir `VERSION` ahí mismo. Si no, los teléfonos siguen con la versión vieja. Si cambia `nube.js`, subir también su `?v=` en `campo/index.html` y `coe/index.html`. Si cambia `menu.js`, en esas dos y en `mapa/index.html`.
+- El "atrás" del teléfono cierra lo que está abierto antes de salir. Cada pantalla guarda sus pasos en `RUTA` y le dice a `ATRAS` cuántos hay (`nivel`) y cómo volver uno (`volver`). Algo nuevo que se abra encima del mapa tiene que sumarse ahí. Volver nunca registra, deshace ni envía nada.
 - La zona de un equipo se calcula en `equipos`, dentro de `nube.js`: vale lo último entre la orden del COE y la zona elegida al entrar, por la hora del servidor.
 - La zona de un incidente es la del lugar marcado (`zonaEn`, en `nube.js`). El `area` del registro es la del equipo que lo marcó.
 - El permiso de ubicación solo lo da la persona. `gpsErr`, en `campo/index.html`, dice en qué está: se puede pedir, está bloqueado o no hay señal. Los pasos por teléfono y navegador están en `pasosUbicacion`: revisarlos si cambian los menús.
