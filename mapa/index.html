@@ -32,7 +32,7 @@ h1,h2,h3,p{margin:0}[hidden]{display:none!important}
 #temas button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}#temas button:focus-visible{outline-offset:-3px}
 /* referencias de lo que está prendido */
 #refs{position:absolute;left:8px;top:8px;max-width:min(300px,calc(100% - 16px));display:grid;gap:2px;padding:6px 12px 6px 8px;border:0;border-radius:10px;background:rgba(255,255,255,.93);box-shadow:var(--reposo);text-align:left;font-size:13px;font-weight:500;line-height:1.35}
-#refs span{display:flex;align-items:center;gap:6px;min-width:0}#refs span>b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#refs .pista{color:var(--muted)}
+#refs span{display:flex;align-items:center;gap:6px;min-width:0}#refs span>b{font-weight:500;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#refs .pista{color:var(--muted)}#refs span>.fecha{font-weight:700}
 .mapa{grid-row:4;grid-column:1;position:relative;overflow:hidden;background:var(--m-tierra);touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab;min-height:0}
 canvas{display:block;width:100%;height:100%}
 .zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px}
@@ -143,7 +143,7 @@ const vista={cx:0,cy:0,s:10};
 /* mapa base con los colores de campo y COE. Las capas que informan algo conservan los colores del original, que son los de sus referencias */
 const BASE={calles_p:{stroke:'#fff',casing:'#b2bdca'},calles:{stroke:'#fff',casing:'#d2dae3'},rutas:{stroke:'#d5dce5',casing:'#8894a5'},agua:{fill:'#b3cfe6',stroke:'#9dbfdb'},arroyos:{stroke:'#6ea6d2'},tren:{stroke:'#7a8798'},est_tren:{color:'#48566a'},localidades:{color:'#0f1b2d',labelColor:'#0f1b2d'},partido:{stroke:'#48566a'},vecinos:{stroke:'#7f8da1',labelColor:'#48566a'}};
 /* ---------- secciones ----------
-   El mapa abre solo con la base: calles, rutas, agua y localidades. Antes abría con 34 capas prendidas y no se leía nada.
+   El mapa abre con la base (calles, rutas, agua y localidades) y "Mayo 2025", para tener de dónde partir. Con 34 capas prendidas no se leía nada.
    Cada sección tiene: nombre, botón de arriba (vacío si solo está en "Capas"), las capas que prende la primera vez y todas las que contiene.
    Al apagarla y prenderla de nuevo vuelven las que la persona había elegido. Una capa nueva en indice.json hay que sumarla a una sección. */
 const SECCIONES=[
@@ -158,7 +158,7 @@ const SECCIONES=[
   ['Límites','',['partido','vecinos'],['partido','vecinos','urbana']],
   ['Fotos originales','',['foto11'],['foto11','foto08','foto09','foto10','foto10s','foto05','foto07','foto17','foto12','foto18']],
   ['Mapa de base','',['calles_p','calles','rutas','agua','arroyos','localidades'],['calles_p','calles','rutas','agua','arroyos','localidades']]
-].map(([n,boton,ids,todas],i)=>({i,n,boton,ids,todas,base:n==='Mapa de base'}));
+].map(([n,boton,ids,todas],i)=>({i,n,boton,ids,todas,base:n==='Mapa de base',abre:n==='Inundación de mayo 2025'}));
 /* nombres cortos para las referencias que van sobre el mapa */
 const CORTO={img_cauce1:'Muy bajo, junto a arroyos y canales',img_cauce2:'Bajo, junto a arroyos y canales',img_rio2:'Planicie baja del Paraná',an_areco:'Planicie del río Areco',an_hum:'Bañados y humedales',an_islas:'Islas del Delta',acet_zonas:'Se anegó en 2025',acet_trans:'Se podía pasar en 2025',acet_notrans:'No se podía pasar en 2025',acet_simb:'Símbolos del plano 2025',sat_nueva:'Agua vista por satélite, 22/05/2025',sat_habitual:'Agua habitual por satélite',inst_op:'COE, RDC y puntos de espera',salud:'Salud',bomberos:'Bomberos',seguridad:'Policía y seguridad',educ:'Escuelas y jardines',barrios_z:'Barrios de Zárate',barrios_l:'Barrios de Lima',ina:'Estaciones del INA',img_rio:'Altura sobre el río',pasos:'Pasos a nivel',tren:'Vías del tren',canales:'Canales y desagües'};
 const PED=new Map();let bajando=0;
@@ -338,13 +338,14 @@ function prender(o,si){if(vacia(o))return;o.visible=si;o.error=false}
 /* prende o apaga una sección entera. Al apagarla recuerda qué estaba elegido, en este teléfono */
 const ELEGIDO='sar-mapa-secciones';let ULTIMO={};try{const v=JSON.parse(localStorage.getItem(ELEGIDO)||'{}');if(v&&typeof v==='object'&&!Array.isArray(v))ULTIMO=v}catch(e){}
 function recordar(s){const v=deSec(s).filter(o=>o.visible).map(o=>o.id);if(!v.length)return;ULTIMO[s.n]=v;try{localStorage.setItem(ELEGIDO,JSON.stringify(ULTIMO))}catch(e){}}
-function prenderSec(s,si){if(!si)recordar(s);const u=ULTIMO[s.n],ids=!s.base&&Array.isArray(u)&&s.todas.some(i=>u.includes(i))?u:s.ids;for(const o of deSec(s))prender(o,si&&ids.includes(o.id));cambio()}
+const elegidas=s=>{const u=ULTIMO[s.n];return!s.base&&Array.isArray(u)&&s.todas.some(i=>u.includes(i))?u:s.ids};
+function prenderSec(s,si){if(!si)recordar(s);const ids=elegidas(s);for(const o of deSec(s))prender(o,si&&ids.includes(o.id));cambio()}
 function cambio(){resaltado=null;pintarTemas();refrescarCapas();dibujarYa()}
 function pintarTemas(){const n=$('temas');if(!n.children.length)n.innerHTML=SECCIONES.filter(s=>s.boton).map(s=>`<button type="button" data-s="${s.i}">${s.boton}</button>`).join('');
   for(const b of n.children)b.setAttribute('aria-pressed',hayEn(SECCIONES[b.dataset.s]));
   /* referencias: qué es cada color de lo que está prendido. La base no hace falta explicarla */
   const l=SECCIONES.filter(s=>!s.base).flatMap(deSec).filter(o=>o.visible),r=$('refs');r.hidden=false;
-  r.innerHTML=l.length?l.slice(0,5).map(o=>`<span>${esImagen(o)?muestra(o).replace('style="',`style="opacity:${Math.min(1,o.opacidad+.15)};`):muestra(o)}<b>${esc(CORTO[o.id]||corto(o))}</b></span>`).join('')+(l.length>5?`<span class="pista">y ${l.length-5} más en Capas</span>`:''):'<span class="pista">Elegí arriba qué querés ver</span>'}
+  r.innerHTML=l.length?(hayEn(SECCIONES.find(s=>s.abre))?'<span><b class="fecha">Mayo 2025, no hoy</b></span>':'')+l.slice(0,5).map(o=>`<span>${esImagen(o)?muestra(o).replace('style="',`style="opacity:${Math.min(1,o.opacidad+.15)};`):muestra(o)}<b>${esc(CORTO[o.id]||corto(o))}</b></span>`).join('')+(l.length>5?`<span class="pista">y ${l.length-5} más en Capas</span>`:''):'<span class="pista">Elegí arriba qué querés ver</span>'}
 $('temas').onclick=e=>{const b=e.target.closest('button');if(!b||!D)return;const s=SECCIONES[b.dataset.s];prenderSec(s,!hayEn(s))};
 $('refs').onclick=()=>{if(D&&abierto!=='capas'){lugar=null;abrir('capas')}};
 function muestra(o){const e=o.estilo||{},s=t=>`<i class="muestra" style="flex:none;${t}"></i>`;
@@ -412,7 +413,7 @@ $('medida-b').onclick=()=>{medidos=[];pintarMedida();dibujarYa()};
 $('attr').textContent='Información reunida por el SAR, por validar · © colaboradores de OpenStreetMap · IGN · INA · Copernicus';
 new ResizeObserver(medir).observe(cont);document.fonts?.ready.then(dibujarYa);
 pedir('indice.json').then(d=>{OX=(d.inicio[0]+d.inicio[2])/2;OY=(d.inicio[1]+d.inicio[3])/2;const caja=b=>[b[0]-OX,b[1]-OY,b[2]-OX,b[3]-OY];
-  for(const c of d.capas){c.features=[];Object.assign(c.estilo,BASE[c.id])}for(const i of d.imagenes)i.b=caja(i.bounds);d.altura.b=caja(d.altura.bounds);const base=SECCIONES.find(s=>s.base).ids;for(const o of[...d.capas,...d.imagenes])o.visible=base.includes(o.id);
+  for(const c of d.capas){c.features=[];Object.assign(c.estilo,BASE[c.id])}for(const i of d.imagenes)i.b=caja(i.bounds);d.altura.b=caja(d.altura.bounds);const ids=SECCIONES.filter(s=>s.base||s.abre).flatMap(elegidas);for(const o of[...d.capas,...d.imagenes])o.visible=ids.includes(o.id);
   d.orden=[...d.capas].sort((a,b)=>(a.tipo==='A'?0:1)-(b.tipo==='A'?0:1));D=d;sumarEtq(d.etiquetas.map(e=>e[5]==='ruta'?Object.assign([...e],{3:e[3].replace(/^R[NP] (?=\d)/,'Ruta ')}):e));pintarTemas();medir();if(W)inicio()},()=>{avisar('No se pudo cargar el mapa. Revisá la conexión y volvé a abrirlo.');clearTimeout(avisar.r)});
 </script>
 </body>

@@ -8,8 +8,11 @@ const NUBE=(()=>{
   const LISTAS={clase:['incidente','estado','nota','cuadro','llegada','sin_novedad','salida','anula','vista','contacto','entrega','reinicio','zona','apoyo','ingreso','punto'],
     tipo:['peligro','medica','evacuacion','desaparecida','fallecida','riesgo','camino','otro'],prioridad:['alta','media','baja'],
     estado:['nueva','vista','asignada','camino','curso','resuelta','cerrada','descartada'],atencion:['ninos','mayores','movilidad'],area:[...'ABCDEFGHIJK']};
-  async function pedir(url,cuerpo){const c=new AbortController(),r=setTimeout(()=>c.abort(),15000);
-    try{return await fetch(API+url,{cache:'no-store',signal:c.signal,...(cuerpo?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cuerpo)}:{})})}finally{clearTimeout(r)}}
+  /* VISTA PREVIA: la base es de mentira y vive en este navegador. Nada sale a la base compartida */
+  async function pedir(url,cuerpo){const L=JSON.parse(localStorage.getItem('previa')||'[]'),r=j=>({ok:true,json:async()=>j});
+    if(url.endsWith(':commit')){const u=cuerpo.writes[0].update,t=new Date().toISOString();if(!L.some(d=>d.name===u.name)){L.push({name:u.name,json:u.fields.json.stringValue,t});localStorage.setItem('previa',JSON.stringify(L))}return r({writeResults:[{transformResults:[{timestampValue:t}]}]})}
+    if(url.endsWith(':runQuery')){const d=cuerpo.structuredQuery.where?.fieldFilter.value.timestampValue||'',readTime=new Date().toISOString(),h=L.filter(x=>x.t>d).map(x=>({document:{name:x.name,fields:{json:{stringValue:x.json},recibido:{timestampValue:x.t}}},readTime}));return r(h.length?h:[{readTime}])}
+    return{ok:false,status:404,json:async()=>({})}}
   /* el área es abierta: nada de lo que llega se usa sin revisar, porque termina dibujado en la pantalla del COE */
   const txt=(x,n)=>typeof x==='string'?x.slice(0,n):'', ID=/^[\w-]{1,60}$/, num=x=>typeof x==='number'&&isFinite(x);
   const lugar=l=>l&&num(l.lat)&&num(l.lon)&&Math.abs(l.lat)<=90&&Math.abs(l.lon)<=180?{lat:l.lat,lon:l.lon,...(num(l.precision)?{precision:Math.round(l.precision)}:{}),...(['gps','mapa','ejemplo'].includes(l.fuente)?{fuente:l.fuente}:{})}:null;

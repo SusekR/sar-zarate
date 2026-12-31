@@ -670,7 +670,7 @@ $('b-registro').onclick=hojaRegistro;$('b-menu').onclick=()=>hojaMenu();
 /* cuando sw.js instala una versión nueva, la página se recarga sola, pero nunca con algo a medio hacer */
 let nueva=false, tenia=false;
 function recargar(){if(nueva&&!borrador&&!ejemplo&&!enCurso&&!$('aviso').innerHTML&&(hoja.hidden||!sesion&&!$('s-nombre')?.value))location.reload()}
-if('serviceWorker'in navigator){tenia=!!navigator.serviceWorker.controller;
+if(false){tenia=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tenia){nueva=true;recargar()}tenia=true});setInterval(recargar,5000);
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r?.update()).catch(()=>{})})}
 async function prepararOffline(){
@@ -685,7 +685,7 @@ function entrar(alta){derivar();armarArea();tocado=false;encuadrar();pintar();pi
   navigator.storage?.persist?.().then(p=>persiste=p,()=>{})}
 function recuperar(){if(borrador&&!borrador.tipo&&!borrador.lugar)borrador=null;if(borrador){borrador.tipo?hojaForm():hojaTipos();avisar('Recuperamos el incidente que estabas cargando.')}}
 (async()=>{
-  cargarBase();if('serviceWorker'in navigator)prepararOffline();else offline=false;
+  cargarBase();if(false)prepararOffline();else offline=false;
   try{db=await abrirDB();EV=await tx('eventos','readonly',s=>s.getAll());
     /* lo que guardaron versiones anteriores a campo-16, enviado o sin enviar */
     const v=EV.filter(afuera).map(cuidar);if(v.length){EV=EV.map(cuidar);await tx('eventos','readwrite',s=>{for(const e of v)s.put(e)}).catch(()=>{})}
