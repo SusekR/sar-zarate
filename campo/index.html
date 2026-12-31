@@ -107,6 +107,7 @@ h1,h2,h3,p{margin:0}
 .paso i{font-style:normal;font-weight:700;font-size:18px;line-height:1.3}
 .paso.si i{color:var(--ok)}.paso.no i{color:var(--media)}
 .paso span{display:block;font-size:14px;color:var(--muted)}
+.pasos{margin:0;padding-left:26px;display:grid;gap:10px}.pasos li::marker{font-weight:700}geolocation{font-size:17px;color:#fff;background-color:#002886;border-radius:12px}
 .pila{display:grid;gap:8px;margin-top:14px}
 .aviso{position:fixed;z-index:9;left:8px;right:8px;bottom:calc(var(--barra,150px) + 8px);display:flex;justify-content:center;pointer-events:none}
 .aviso div{pointer-events:auto;background:var(--ink);color:var(--bg);border-radius:8px;padding:8px 8px 8px 14px;font-weight:600;font-size:15px;display:flex;align-items:center;gap:10px;max-width:560px;min-height:52px}
@@ -305,21 +306,50 @@ addEventListener('online',()=>sincronizar());document.addEventListener('visibili
 let pos=null, gpsErr='', vigia=null, ejemplo=false;
 const edad=()=>pos?Date.now()-pos.t:Infinity, fresca=()=>edad()<60000;
 const posActual=()=>pos&&edad()<600000?{lat:pos.lat,lon:pos.lon,precision:pos.acc,antiguedad:Math.round(edad()/1000),...(pos.ej?{ejemplo:true}:{})}:null;
-function recibir(p){if(ejemplo)return;gpsErr='';ponerPos({lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy),t:Date.now()})}
+/* gpsErr: '' anda o está buscando · 'falta' todavía no dio permiso y se puede pedir · 'negado' bloqueada, solo se arregla en los ajustes · 'sin' no hay señal
+   insistio: la persona tocó un botón para activarla, así que hay que mostrarle el resultado */
+let insistio=false, intentos=0, repite=false, turno=0;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1, instalada=()=>matchMedia('(display-mode:standalone)').matches||!!navigator.standalone;
+/* granted, prompt, denied o null si el navegador no lo dice. En iPhone el aviso de cambio nunca llega (webkit.org/b/259432): por eso también se mira cada 10 segundos */
+let estadoP=null;
+async function permiso(){try{
+  if(!estadoP){estadoP=await Promise.race([navigator.permissions.query({name:'geolocation'}),new Promise(ok=>setTimeout(ok,1000))]);
+    if(estadoP)estadoP.onchange=()=>{if(estadoP.state==='granted'&&sesion&&!ejemplo)arrancarGPS()}}
+  if(IOS)return(await navigator.permissions.query({name:'geolocation'})).state;
+  return estadoP?.state||null}catch(e){return null}}
+function recibir(p){if(ejemplo)return;turno++;gpsErr='';const aviso=insistio||ubiAbierta();insistio=repite=false;intentos=0;if(ubiAbierta())cerrar();if(aviso&&!$('aviso').innerHTML)avisar('Listo, tu ubicación está activada.');ponerPos({lat:p.coords.latitude,lon:p.coords.longitude,acc:Math.round(p.coords.accuracy),t:Date.now()})}
 function ponerPos(p){const primera=!pos;pos=p;pintarYo();if(borrador&&modo==='hoja')lugarGPS();if(modo==='ubicar'&&borrador&&!borrador.lugar&&firmaV()===inicioCruz&&enGPS()){irA(aMarco(pos),Math.min(V.w,150));inicioCruz=firmaV()}if(primera&&!tocado)encuadrar()}
-function falloGPS(e){if(ejemplo)return;gpsErr=e.code===1?'negado':'sin';pintarYo()}
+async function falloGPS(e){if(ejemplo)return;const n=++turno;let g='sin';
+  /* cerrar la pregunta sin contestar también da código 1, pero ahí se puede volver a pedir */
+  if(e.code===1){g=!IOS&&await permiso()==='prompt'&&intentos<2?'falta':'negado';if(n!==turno||ejemplo)return}
+  gpsErr=g;pintarYo();if(!insistio)return;insistio=false;
+  if(ubiAbierta()){
+    /* en iPhone, un "no" vale hasta recargar la página: se recarga para que vuelva a preguntar. Sin copia guardada ni señal no, porque se perdería la app */
+    if(g==='negado'&&IOS&&(offline||navigator.onLine)){try{sessionStorage.setItem('campo-gps','1');location.reload();return}catch(x){}}
+    repite=true;hojaUbicacion()}
+  else if(g==='negado'&&modo==='mapa'&&hoja.hidden&&!$('aviso').innerHTML)hojaUbicacion()}
 const OPC={enableHighAccuracy:true,maximumAge:5000,timeout:25000};
 function arrancarGPS(){if(!navigator.geolocation){gpsErr='sin';pintarYo();return}
   if(vigia!==null)navigator.geolocation.clearWatch(vigia);vigia=navigator.geolocation.watchPosition(recibir,falloGPS,OPC)}
+/* al entrar: si el teléfono todavía no dio permiso, primero se explica para qué es y la pregunta sale al tocar el botón */
+async function pedirGPS(){
+  if(pos||gpsErr==='negado'||!navigator.geolocation)return arrancarGPS();
+  const p=await permiso();if(ejemplo||pos)return;
+  if(p==='granted'||modo!=='mapa'||!hoja.hidden||$('aviso').innerHTML)return arrancarGPS();
+  gpsErr=p==='denied'?'negado':'falta';pintarYo();hojaUbicacion()}
+/* tiene que llamarse directo desde el toque: algunos navegadores solo preguntan así */
+function activarGPS(b){insistio=true;intentos++;if(gpsErr==='falta'){if(ubiAbierta())cerrar();gpsErr='';pintarYo()}else if(b){b.disabled=true;b.textContent='Probando…'}arrancarGPS()}
 setInterval(()=>{if(!sesion||document.hidden)return;
   if(ejemplo&&pos)pos.t=Date.now();
-  else if(edad()>20000&&gpsErr!=='negado'&&navigator.geolocation)navigator.geolocation.getCurrentPosition(recibir,falloGPS,OPC);
+  else if(gpsErr==='negado'||gpsErr==='falta')permiso().then(p=>{if(p==='granted'&&!ejemplo&&(gpsErr==='negado'||gpsErr==='falta'))arrancarGPS()});
+  else if(edad()>20000&&navigator.geolocation)navigator.geolocation.getCurrentPosition(recibir,falloGPS,OPC);
   pintarYo()},10000);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sesion&&!ejemplo)arrancarGPS()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sesion&&!ejemplo&&gpsErr!=='falta')arrancarGPS()});
 function pintarYo(){
   const g=$('g-yo');g.textContent='';const b=$('gps');let c='',t;
-  if(gpsErr==='negado'){c='mal';t='Ubicación bloqueada. Tocá para ver cómo activarla'}
-  else if(!pos){c=gpsErr?'mal':'';t=gpsErr?'Sin ubicación. Salí a cielo abierto':'Buscando tu ubicación'}
+  if(gpsErr==='negado'){c='mal';t='El COE no ve dónde estás. Tocá para activar tu ubicación'}
+  else if(gpsErr==='falta'){c='media';t='Falta activar tu ubicación. Tocá acá'}
+  else if(!pos){c=gpsErr?'mal':'';t=gpsErr?'Sin señal de GPS. Salí a cielo abierto':'Buscando tu ubicación'}
   else if(!enMapa(aMarco(pos))){c='mal';t='Estás fuera del mapa de Zárate'}
   else if(!fresca()){c='mal';t='Ubicación de hace '+Math.round(edad()/60000)+' min'}
   else{c=pos.acc>50?'media':'ok';t=(pos.ej?'Ubicación de ejemplo':'Ubicación')+' ±'+pos.acc+' m'}
@@ -329,7 +359,9 @@ function pintarYo(){
   const m=el('g',{class:'esc','data-x':x,'data-y':y,transform:tr(x,y)},g);
   el('circle',{r:16,fill:'var(--baja)',class:'pulso',opacity:.2},m);el('circle',{r:9,fill:fresca()?'var(--baja)':'var(--muted)',stroke:'#fff','stroke-width':3},m);
 }
-$('gps').onclick=()=>gpsErr==='negado'?hojaMenu():centrarYo();
+/* si se está marcando un lugar no se abre la hoja: se perdería lo cargado */
+function tocarYo(){if(!gpsErr||gpsErr==='sin'&&pos)centrarYo();else if(modo==='mapa')hojaUbicacion();else if(gpsErr==='falta')activarGPS();else avisar('Mové el mapa hasta el lugar. Tu ubicación la activás después.')}
+$('gps').onclick=tocarYo;
 
 /* ---------- mapa ---------- */
 const svg=$('svg'), mapa=$('mapa');let V={x:400,y:200,w:900}, CALLES=[], tocado=false;
@@ -375,7 +407,7 @@ function centrarYo(){if(pos&&enMapa(aMarco(pos)))irA(aMarco(pos),Math.min(V.w,18
 function zoomEn(f,cx,cy){const r=mapa.getBoundingClientRect(),k=V.w/r.width,px=V.x+(cx-r.left)*k,py=V.y+(cy-r.top)*k,nw=Math.max(40,Math.min(W*1.2,V.w*f)),nk=nw/r.width;
   V.x=px-(cx-r.left)*nk;V.y=py-(cy-r.top)*nk;V.w=nw;tocado=true;vista()}
 const medio=()=>{const r=mapa.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
-$('z-mas').onclick=()=>zoomEn(1/1.6,...medio());$('z-menos').onclick=()=>zoomEn(1.6,...medio());$('z-yo').onclick=centrarYo;
+$('z-mas').onclick=()=>zoomEn(1/1.6,...medio());$('z-menos').onclick=()=>zoomEn(1.6,...medio());$('z-yo').onclick=tocarYo;
 const dedos=new Map();let movido=0,pinza=0,multi=false;
 mapa.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;dedos.set(e.pointerId,[e.clientX,e.clientY]);if(dedos.size===1){movido=0;multi=false}else multi=true;pinza=0});
 addEventListener('pointermove',e=>{if(!dedos.has(e.pointerId))return;const a=dedos.get(e.pointerId);dedos.set(e.pointerId,[e.clientX,e.clientY]);
@@ -541,13 +573,36 @@ function hojaRegistro(){
   <h3>Incidentes de ${esc(sesion.equipo)}</h3>${ins.map(i=>`<button type="button" class="item" data-ver="${i.id}"><b>${TIPOS[i.tipo][0]}</b><span class="est">${estadoDe(i)} · prioridad ${PRIO[i.prioridad].toLowerCase()}</span><span>${cuando(i.t)} · ${envio(i)}</span></button>`).join('')||'<p class="txt">Ninguno.</p>'}
   <h3>Recorrido</h3>${ot.map(e=>`<div class="item"><b>${ACCION[e.clase]}</b><span>${cuando(e.t)} · ${esc(e.operador)} · ${e.pos?'con ubicación':'sin ubicación'}</span></div>`).join('')||'<p class="txt">Nada registrado.</p>'}`);
 }
+/* ---------- activar la ubicación ----------
+   La página no puede prenderla sola: solo puede hacer que el teléfono pregunte. Si está bloqueada, muestra los pasos para ese teléfono y navegador.
+   Nombres de menús según las ayudas de Apple y de Google en español; cambian con la versión */
+const TUBI={falta:'Activá tu ubicación',negado:'Tu ubicación no está activada',sin:'No hay señal de GPS'};
+const ubiAbierta=()=>!hoja.hidden&&Object.values(TUBI).includes(hoja.dataset.tit);
+function pasosUbicacion(){const u=navigator.userAgent,B=t=>`<b>${t}</b>`,sale=()=>`Abrí ${B('Ajustes')} (o ${B('Configuración')}), ${B('Privacidad y seguridad')}, ${B('Localización')}. Tiene que estar activada.`;
+  if(IOS){const app=/CriOS/.test(u)?'Chrome':/FxiOS/.test(u)?'Firefox':/EdgiOS/.test(u)?'Edge':/GSA\//.test(u)?'Google':'';
+    return[app?app+' en iPhone':instalada()?'App en iPhone':'Safari en iPhone',[sale(),`En esa lista, tocá ${B(app||'Sitios web de Safari')} y elegí ${B('Al usar la app')}.`,
+      `Volvé acá y tocá ${B('Ya la activé')}. Si el teléfono pregunta, elegí ${B('Permitir')}.`],
+      app?'':instalada()?'Si sigue igual, cerrá la app del todo y volvé a abrirla.':`Si sigue igual, tocá el botón al costado de la dirección, buscá ${B('Configuración del sitio web')} y en ${B('Ubicación')} elegí ${B('Permitir')}.`]}
+  if(/Android/.test(u)){const chrome=/Chrome\//.test(u)&&!/SamsungBrowser|EdgA|OPR|Firefox/.test(u);
+    return[chrome?'Chrome en Android':'Android',[...(instalada()?['Abrí esta misma página en el navegador.']:[]),
+      chrome?`Tocá el menú de tres puntos, ${B('Controles de sitios')} y ${B('Permisos')}.`:'En el menú del navegador, buscá los permisos de este sitio.',`En ${B('Ubicación')}, elegí ${B('Permitir')}.`,
+      `Volvé acá y tocá ${B('Ya la activé')}.`],`Si sigue igual, fijate que la ubicación del teléfono esté prendida y que el navegador tenga permiso para usarla.`]}
+  return['En este navegador',['Tocá el ícono que está a la izquierda de la dirección y permití la ubicación.',`Tocá ${B('Ya la activé')}.`],'']}
+function hojaUbicacion(){if(!TUBI[gpsErr])return;modo='hoja';
+  const lista=p=>'<ol class="pasos">'+p.map(t=>`<li>${t}</li>`).join('')+'</ol>',pie=t=>`<div class="pila" style="margin-top:0"><button type="button" class="b pri grande" data-h="activar">${t}</button><button type="button" class="b" style="width:100%" data-h="cerrar">Seguir sin ubicación</button></div>`;
+  if(gpsErr==='falta')abrir(TUBI.falta,'<p>Así el COE ve dónde estás cada vez que registrás algo, y podés marcar un incidente donde estás parado.</p><p class="txt" style="margin-top:12px">El teléfono te va a preguntar: elegí <b>Permitir</b>. La app no te sigue cuando está cerrada.</p><p class="txt">Si no querés, entrás igual y marcás los incidentes a mano en el mapa.</p>',pie('Activar ubicación'),'');
+  else if(gpsErr==='negado'){const[donde,pasos,extra]=pasosUbicacion(),directo='HTMLGeolocationElement'in window;
+    abrir(TUBI.negado,`${repite?'<div class="radio">Todavía no funciona. Revisá los pasos.</div>':''}<p>El teléfono no le da permiso a esta página. Mientras tanto, el COE no ve dónde estás y los incidentes se marcan a mano en el mapa.</p>${directo?'<h3>Activala desde acá</h3><geolocation lang="es" accuracymode="precise"></geolocation><h3>Si el botón no funciona</h3>':`<h3>Cómo activarla: ${donde}</h3>`}${lista(pasos)}${extra?`<p class="txt" style="margin-top:12px">${extra}</p>`:''}`,pie('Ya la activé'),'');
+    /* botón propio de Chrome 144 o posterior: es el único que puede volver a preguntar después de un "no" */
+    hoja.querySelector('geolocation')?.addEventListener('location',e=>{if(e.target.position)recibir(e.target.position);arrancarGPS()})}
+  else abrir(TUBI.sin,`${repite?'<div class="radio">Todavía no hay señal.</div>':''}<p>El teléfono no encuentra dónde estás. Mientras tanto, marcá los incidentes a mano en el mapa.</p>${lista(['Salí a cielo abierto, lejos de techos y paredes altas.','Fijate que la ubicación del teléfono esté prendida.','Esperá un minuto y probá de nuevo.'])}`,pie('Probar de nuevo'),'')}
 let offline=null, persiste=false, previa=null;
 const paso=(si,t,d)=>`<div class="paso ${si?'si':'no'}"><i>${si?'✓':'!'}</i><div><b>${t}</b><span>${d}</span></div></div>`;
 function hojaMenu(){
-  modo='hoja';const inst=matchMedia('(display-mode:standalone)').matches||navigator.standalone,gps=pos&&!pos.ej;
+  modo='hoja';const inst=instalada(),gps=pos&&!pos.ej&&gpsErr!=='negado';
   abrir('Antes de salir',paso(offline===true,offline?'Listo para usar sin señal':offline===false?'Sin señal: no preparado':'Guardando la app en el teléfono',offline?'El mapa y la app están guardados en este teléfono.':offline===false?'Volvé a abrir la página con internet y esperá este aviso.':'Esperá unos segundos con internet.')
   +paso(inst,inst?'Abierta como aplicación':'Falta agregarla a la pantalla de inicio',inst?'Usá siempre este ícono.':'iPhone: en Safari, Compartir y Agregar a inicio. Android: menú de Chrome y Agregar a pantalla principal. Después abrila una vez con internet desde el ícono nuevo e ingresá ahí: puede no compartir los datos con el navegador.')
-  +paso(gps,gps?'GPS funcionando':gpsErr==='negado'?'Ubicación bloqueada':'GPS sin confirmar',gps?'Precisión actual: ±'+pos.acc+' m.':gpsErr==='negado'?'Permití la ubicación para esta página en los ajustes del teléfono o del navegador, y volvé a abrirla.':'Salí a cielo abierto y permití la ubicación cuando la pida.')
+  +paso(gps,gps?'GPS funcionando':TUBI[gpsErr]||'Buscando tu ubicación',gps?'Precisión actual: ±'+pos.acc+' m.':TUBI[gpsErr]?'<button type="button" class="b" style="width:100%;margin-top:6px" data-h="ubicacion">Ver qué hacer</button>':'Salí a cielo abierto y esperá un momento.')
   +paso(persiste,persiste?'Datos protegidos':'El teléfono podría borrar los datos',persiste?'El teléfono no los borra solo por falta de espacio.':'No borres el historial ni los datos del navegador durante el operativo. Agregarla a inicio ayuda.')
   +`<h3>Pantalla</h3><button type="button" class="b" style="width:100%" data-h="tema">${document.documentElement.dataset.tema==='oscuro'?'Usar pantalla clara':'Usar pantalla oscura'}</button><h3>Prueba</h3><p class="txt">Para probar fuera de Zárate, usá una ubicación inventada dentro del área.</p><div class="pila"><button type="button" class="b" data-h="ejemplo">${ejemplo?'Volver al GPS real':'Usar ubicación de ejemplo'}</button><button type="button" class="b" data-h="cambiar">Cambiar equipo o zona</button><button type="button" class="b" data-h="borrar">Borrar los datos de este teléfono</button></div>`);
 }
@@ -558,7 +613,7 @@ function hojaIngreso(){
   <label for="s-nombre">Tu nombre o un apodo</label><input id="s-nombre" type="text" autocomplete="off" maxlength="40" value="${esc(s.nombre)}">
   <label for="s-equipo">Equipo</label><select id="s-equipo">${s.equipo?'':nada('Elegí tu equipo')}${EQUIPOS.map(n=>`<option${n===s.equipo?' selected':''}>${n}</option>`).join('')}</select>
   <label for="s-area">Zona</label><select id="s-area">${s.area?'':nada('Elegí tu zona')}${Object.keys(AREAS).map(k=>`<option value="${k}"${k===s.area?' selected':''}>${letraZona(k)}</option>`).join('')}</select><p class="txt" style="margin-top:6px">El COE ve la zona que elegís. Si después te asigna otra, cambia sola y te avisa.</p>
-  <p class="txt" style="margin-top:16px">Al entrar se pide tu ubicación. Se guarda junto con cada cosa que registres; la app no te sigue cuando está cerrada.</p>`,'<button type="button" class="b pri grande" data-h="entrar">Entrar</button>',sesion?'Cancelar':'');
+  <p class="txt" style="margin-top:16px">Al entrar te pedimos permiso para usar tu ubicación. Se guarda junto con cada cosa que registres; la app no te sigue cuando está cerrada.</p>`,'<button type="button" class="b pri grande" data-h="entrar">Entrar</button>',sesion?'Cancelar':'');
 }
 hoja.addEventListener('input',e=>{if(e.target.id==='f-nota'&&borrador){borrador.nota=e.target.value;guardarBorrador()}});
 hoja.addEventListener('click',async e=>{
@@ -574,14 +629,16 @@ hoja.addEventListener('click',async e=>{
     b.disabled=true;const ev=await registrar(!k?'nota':k.endsWith('apoyo')?'apoyo':'estado',{ref,nota,...(k.endsWith('apoyo')?{pide:k==='apoyo'}:k?{estado:k}:{})});if(!ev){b.disabled=false;return}
     if(k==='resuelta'){elegido=cercano=null;cerrar()}else{if($('i-nota'))$('i-nota').value='';hojaIncidente(ref);hoja.querySelector('.cuerpo').scrollTop=0}
     avisar(k==='apoyo'?'Pedido de apoyo guardado. Avisá también por radio.':(k?{camino:'En camino',curso:'En el lugar',resuelta:'Resuelto',noapoyo:'Sin pedido de apoyo'}[k]:'Nota guardada')+', '+hora(ev.t)+'.',k?['Deshacer',async()=>{if(await registrar('anula',{ref:ev.id})){if(!hoja.hidden&&INC.has(ref))hojaIncidente(ref);avisar(k==='apoyo'?'Deshecho. Si ya avisaste por radio, avisá el cambio.':'Deshecho.')}}]:null)}
-  else if(d.h==='cerrar'){if(borrador){borrador=null;guardarBorrador()}cerrar()}
+  else if(d.h==='cerrar'){insistio=false;if(borrador){borrador=null;guardarBorrador()}cerrar()}
   else if(d.h==='ubicar')ubicar()
   else if(d.h==='guardar')guardarIncidente(b);
   else if(d.h==='ver'){const id=b.parentNode.dataset.ref;cerrar();elegir(id)}
   else if(d.h==='entrar'){const n=$('s-nombre').value.trim();if(!n){avisar('Escribí tu nombre.');$('s-nombre').focus();return}
     for(const[k,t]of[['s-equipo','Elegí tu equipo.'],['s-area','Elegí tu zona.']])if(!$(k).value){avisar(t);$(k).focus();return}
     const s={nombre:n,equipo:$('s-equipo').value,area:$('s-area').value,propia:$('s-area').value,entrada:Date.now()};try{await poner('sesion',s)}catch(x){avisar(NO_GUARDO,null,true);return}
-    sesion=s;previa=null;if(ejemplo)alternarEjemplo();entrar();cerrar();recuperar()}
+    sesion=s;previa=null;if(ejemplo){ejemplo=false;pos=null;gpsErr=''}entrar(true);cerrar();recuperar();pedirGPS()}
+  else if(d.h==='activar')activarGPS(b);
+  else if(d.h==='ubicacion')hojaUbicacion();
   else if(d.h==='cambiar')hojaIngreso();
   else if(d.h==='ejemplo'){alternarEjemplo();cerrar();encuadrar()}
   else if(d.h==='borrar'){if(!d.arm){d.arm=1;b.textContent=pendientes()?'Tocá de nuevo: se pierden '+pendientes()+' sin enviar':'Tocá de nuevo para borrar';return}
@@ -610,7 +667,8 @@ async function prepararOffline(){
   }catch(e){offline=await caches?.match?.(new URL('./index.html',location.href).href).then(Boolean,()=>false)??false}
   if(hoja.dataset.tit==='Antes de salir'&&!hoja.hidden)hojaMenu();
 }
-function entrar(){derivar();armarArea();tocado=false;encuadrar();pintar();pintarYo();if(!ejemplo)arrancarGPS();sincronizar();
+/* alta: recién completó sus datos; ahí la ubicación la pide pedirGPS */
+function entrar(alta){derivar();armarArea();tocado=false;encuadrar();pintar();pintarYo();if(!ejemplo&&!alta)arrancarGPS();sincronizar();
   navigator.storage?.persist?.().then(p=>persiste=p,()=>{})}
 function recuperar(){if(borrador&&!borrador.tipo&&!borrador.lugar)borrador=null;if(borrador){borrador.tipo?hojaForm():hojaTipos();avisar('Recuperamos el incidente que estabas cargando.')}}
 (async()=>{
@@ -624,6 +682,7 @@ function recuperar(){if(borrador&&!borrador.tipo&&!borrador.lugar)borrador=null;
   if(sesion&&!sesion.entrada){if(sesion.area!==sesion.propia){previa={...sesion,area:sesion.propia};sesion=null}
     else{sesion.entrada=Date.now();sesion.desde=Date.parse(cursor)||1;poner('sesion',sesion).catch(()=>{})}}
   if(!sesion){hojaIngreso();return}
+  try{if(sessionStorage.getItem('campo-gps')){sessionStorage.removeItem('campo-gps');insistio=repite=true}}catch(e){}
   entrar();recuperar();
 })();
 </script>
