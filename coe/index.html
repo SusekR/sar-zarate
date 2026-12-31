@@ -324,7 +324,7 @@ a.enl{display:flex;align-items:center;justify-content:center}.panel .txt{margin-
     <div id="b-lista"></div><button type="button" id="b-nada" hidden></button></div>
 </div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
-<script src="../nube.js"></script>
+<script src="../nube.js?v=11"></script>
 <script>
 'use strict';
 /* con ?ejemplo muestra datos inventados sin conectarse; sin eso, lo que mandan los teléfonos */
@@ -383,23 +383,25 @@ const hace=t=>{const m=Math.max(0,Math.floor((Date.now()-t)/60000));return m<1?'
 let EV=[], INC=new Map(), EQ=new Map();
 const abierto=i=>i.estado==='curso';
 function derivar(){
-  EV.sort((a,b)=>a.t-b.t);const nulos=new Set(EV.filter(e=>e.clase==='anula').map(e=>e.ref));INC=new Map();EQ=new Map();
+  EV.sort((a,b)=>a.t-b.t);const nulos=new Set(EV.filter(e=>e.clase==='anula').map(e=>e.ref)),valen=[];INC=new Map();EQ=new Map();
   const corte=Math.max(0,...EV.filter(e=>e.clase==='reinicio').map(e=>e.recibido)),ent=new Map(EV.filter(e=>e.clase==='entrega').map(e=>[e.ref,e.recibido]));
   for(const e of EV){
-    if(nulos.has(e.id)||['anula','entrega','reinicio'].includes(e.clase)||e.recibido<=corte)continue;if(ent.has(e.id))e.entregado=ent.get(e.id);const coe=e.equipo==='COE',i=INC.get(e.ref);
+    if(nulos.has(e.id)||['anula','entrega','reinicio'].includes(e.clase)||e.recibido<=corte)continue;valen.push(e);if(ent.has(e.id))e.entregado=ent.get(e.id);const coe=e.equipo==='COE',i=INC.get(e.ref);
     if(e.clase==='incidente')INC.set(e.id,NUBE.nuevo(e));
     else if(i)NUBE.aplicar(i,e);
-    const nuevo=n=>({nombre:n,gente:new Set(),pos:null,contacto:0,ult:null});
+    const nuevo=n=>({nombre:n,pos:null,contacto:0,ult:null});
     if(coe){if(e.clase==='contacto'){const q=EQ.get(e.para);if(q)q.contacto=e.t}
-      if(e.clase==='zona'){const q=EQ.get(e.para)||nuevo(e.para);q.zona=e.zona;q.llego=false;q.fuera=false;EQ.set(e.para,q)}continue}
-    const q=EQ.get(e.equipo)||nuevo(e.equipo);if(e.clase==='llegada')q.llego=!q.zona||e.area===q.zona;q.gente.add(e.operador);q.area=e.area;q.ult=e;
-    if(e.pos)q.pos={...e.pos,t:e.t};if(e.clase==='llegada')q.fuera=false;if(e.clase==='salida')q.fuera=true;EQ.set(e.equipo,q);
+      if(e.clase==='zona'&&!EQ.has(e.para))EQ.set(e.para,nuevo(e.para));continue}
+    const q=EQ.get(e.equipo)||nuevo(e.equipo);q.ult=e;q.oido=Math.max(q.oido||0,e.recibido);
+    if(e.pos)q.pos={...e.pos,t:e.t};EQ.set(e.equipo,q);
   }
+  for(const[n,z]of NUBE.equipos(valen))Object.assign(EQ.get(n),z);
 }
 const EQUIPOS=NUBE.EQUIPOS;
-/* la zona la asigna el COE; si no asignó, vale la que el equipo eligió en su teléfono */
+/* lo último entre la zona que asignó el COE y la que el equipo eligió al entrar (se calcula en nube.js) */
 const zonaDe=q=>q.zona||q.area;
-const mudo=q=>!q.fuera&&!!q.ult&&Date.now()-Math.max(q.ult.t,q.contacto)>SILENCIO;
+/* cuenta desde lo último que llegó, no desde la hora del teléfono, que puede estar atrasada */
+const mudo=q=>!q.fuera&&!!q.ult&&Date.now()-Math.max(q.oido,q.contacto)>SILENCIO;
 const COORD='Comandante';
 /* oficial a cargo de cada equipo: nombres reales, en oficiales.json, que NO se publica. Sin ese archivo no se muestran. Orden arbitrario. */
 let OFICIAL={};fetch('oficiales.json').then(r=>r.ok?r.json():{}).then(o=>{OFICIAL=o;pintar()},()=>{});
@@ -616,7 +618,7 @@ function zonasHTML(q){return`<h3>¿A qué zona va ${q.nombre}?</h3><div class="z
 function equipoHTML(q){const z=mudo(q),[s]=equipoEstado(q),u=q.ult?Math.max(q.ult.t,q.contacto):0;
   return`<div class="tit"><h2 tabindex="-1" id="d-tit">${q.nombre}</h2></div>${oficial(q.nombre)?`<p class="donde">${oficial(q.nombre)}</p>`:''}
   ${pideZona?zonasHTML(q):`<p class="va${z?' ojo':''}">${z?'No responde':q.fuera?'Salió de la zona':zonaDe(q)&&q.llego?'En la zona':s}${u?`<small>última novedad ${hace(u)}</small>`:''}${q.pos&&u-q.pos.t>300000?`<small>ubicación de ${hace(q.pos.t)}</small>`:''}</p>
-  ${zonaDe(q)?`<p class="gente">${zonaTxt(q)}</p>`:''}
+  ${zonaDe(q)?`<p class="gente">${zonaTxt(q)}</p>`:''}${new Set(q.gente?.values()).size>1?`<p class="donde">Hay gente en zonas distintas: ${[...q.gente].map(([n,z])=>`${esc(n)} en ${letraZona(z)}`).join(', ')}.</p>`:''}
   ${suyos(q).map(itemHTML).join('')}${mira()?'':`<div class="dos">${z?`<button type="button" class="b pri" data-radio="${q.nombre}">Respondió por radio</button>`:''}<button type="button" class="${zonaDe(q)?'sutil':'b pri'}" data-a="zona">${zonaDe(q)?'Cambiar zona':'Asignar zona'}</button></div>`}`}`}
 function abrirEquipo(n,quieto){limpio();sel=null;selEq=n;tab='eq';verLista(true);pintar();const q=elEquipo(n);if(q?.pos&&!q.fuera){volar(()=>verEn(q.pos,quieto,zonaDe(q)));puesto=destino();if(!quieto)encaje=puesto}$('d-tit')?.focus({preventScroll:true})}
 let ultimo='';

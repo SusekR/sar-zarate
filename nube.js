@@ -5,7 +5,7 @@
 const NUBE=(()=>{
   const DOCS='projects/sar-campo-zarate/databases/(default)/documents', API='https://firestore.googleapis.com/v1/', COL=DOCS+'/pruebas/general/eventos';
   const EQUIPOS=['Alfa','Bravo','Charlie','Delta','Echo','Foxtrot','Golf','Hotel','India','Juliett'];
-  const LISTAS={clase:['incidente','estado','nota','cuadro','llegada','sin_novedad','salida','anula','vista','contacto','entrega','reinicio','zona','apoyo'],
+  const LISTAS={clase:['incidente','estado','nota','cuadro','llegada','sin_novedad','salida','anula','vista','contacto','entrega','reinicio','zona','apoyo','ingreso'],
     tipo:['peligro','medica','evacuacion','desaparecida','fallecida','riesgo','camino','otro'],prioridad:['alta','media','baja'],
     estado:['nueva','vista','asignada','camino','curso','resuelta','cerrada','descartada'],atencion:['ninos','mayores','movilidad'],area:[...'ABCDEFGHIJK']};
   async function pedir(url,cuerpo){const c=new AbortController(),r=setTimeout(()=>c.abort(),15000);
@@ -25,6 +25,7 @@ const NUBE=(()=>{
     if(o.para!=null){if(!EQUIPOS.includes(o.para))return null;e.para=o.para}
     if(e.clase==='zona'){if(!e.para||!LISTAS.area.includes(o.zona))return null;e.zona=o.zona}
     if(e.clase==='apoyo')e.pide=!!o.pide;
+    if(e.clase==='ingreso'){if(coe||!num(o.desde))return null;e.desde=Math.min(o.desde,recibido)}
     if(coe&&e.para&&ID.test(o.atiende||''))e.atiende=o.atiende;
     if(e.clase==='cuadro'){if(!/^-?\d{1,4}_-?\d{1,4}$/.test(o.cuadro))return null;e.cuadro=o.cuadro;e.revisado=!!o.revisado}
     if(e.clase==='incidente'){e.lugar=lugar(o.lugar);if(coe||!e.lugar||!en('tipo')||!en('prioridad'))return null;e.tipo=o.tipo;e.prioridad=o.prioridad;
@@ -62,5 +63,19 @@ const NUBE=(()=>{
       if(e.estado==='resuelta'){if(i.estado==='curso'){i.estado='resuelta';i.fin=e.equipo}}
       else if(i.estado==='resuelta'&&i.fin===e.equipo){i.estado='curso';i.fin=null}}
     if(i.estado!=='curso')i.apoyo=null}
-  return{EQUIPOS,enviar,traer,limpiar,nuevo,aplicar};
+  /* ---------- en qué zona está cada equipo: el mismo cálculo en el teléfono y en el COE ----------
+     Vale lo último entre la orden del COE y la zona que alguien del equipo eligió al entrar ("ingreso").
+     Se ordena por la hora del servidor, no por la del teléfono. Lo que todavía no se envió va al final. */
+  const momento=e=>e.clase==='ingreso'?e.desde:e.enviado||(e.v===2?Infinity:e.recibido);
+  const enOrden=L=>[...L].sort((a,b)=>momento(a)-momento(b)||a.t-b.t);
+  function equipos(L){const M=new Map(),de=n=>M.get(n)||M.set(n,{zona:null,area:null,llego:false,fuera:false,gente:new Map()}).get(n);
+    for(const e of enOrden(L)){
+      if(e.equipo==='COE'){if(e.clase==='zona'){const q=de(e.para);q.zona=e.zona;q.llego=q.fuera=false;for(const n of q.gente.keys())q.gente.set(n,e.zona)}continue}
+      const q=de(e.equipo),suya=!q.zona||e.area===q.zona;q.area=e.area;
+      if(e.clase==='ingreso'){if(e.area!==q.zona)q.llego=false;q.zona=e.area;q.fuera=false;q.gente.set(e.operador,e.area)}
+      else{if(!q.gente.has(e.operador))q.gente.set(e.operador,e.area);
+        if(suya&&e.clase==='llegada'){q.llego=true;q.fuera=false}
+        if(suya&&e.clase==='salida'){q.llego=false;q.fuera=true}}}
+    return M}
+  return{EQUIPOS,enviar,traer,limpiar,nuevo,aplicar,enOrden,equipos};
 })();

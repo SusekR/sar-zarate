@@ -173,7 +173,7 @@ h1,h2,h3,p{margin:0}
 <div class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="h-tit" hidden></div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="../nube.js"></script>
+<script src="../nube.js?v=11"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
@@ -248,13 +248,15 @@ function derivar(){
   EV.sort((a,b)=>a.t-b.t);const L=EV.filter(e=>e.v===2&&!nulos.has(e.id)&&e.clase!=='anula'&&!(e.enviado&&e.enviado<=corte));enZona=false;
   /* vale la zona que se eligió al entrar, salvo que el COE asigne otra después. Las órdenes anteriores a la entrada no cuentan.
      "desde" es la hora de entrada según el servidor; hasta la primera conexión no se sabe y vale la elegida */
-  if(sesion){ZONA=L.filter(e=>e.clase==='zona'&&mio(e.para)&&(!sesion.entrada||sesion.desde&&e.enviado>sesion.desde)).pop()||null;sesion.area=ZONA?.zona||sesion.propia}
+  if(sesion){ZONA=L.filter(e=>e.clase==='zona'&&mio(e.para)&&(!sesion.entrada||sesion.desde&&e.enviado>sesion.desde)).sort((a,b)=>a.enviado-b.enviado).pop()||null;sesion.area=ZONA?.zona||sesion.propia}
   for(const e of L){
     if(e.clase==='incidente')todos.set(e.id,NUBE.nuevo(e));
     else if(todos.has(e.ref))NUBE.aplicar(todos.get(e.ref),e);
-    else if(mio(e.equipo)&&e.area===sesion.area&&(e.clase==='llegada'||e.clase==='salida'))enZona=e.clase==='llegada';
-    else if(e===ZONA)enZona=false;
   }
+  /* "llegué" y "salí" valen para la zona actual. Una orden nueva, o irse a otra zona, obliga a llegar de nuevo */
+  if(sesion)for(const e of NUBE.enOrden(L)){
+    if(e===ZONA||e.clase==='ingreso'&&mio(e.equipo)&&e.operador===sesion.nombre&&e.area!==sesion.area)enZona=false;
+    else if(mio(e.equipo)&&e.area===sesion.area&&(e.clase==='llegada'||e.clase==='salida'))enZona=e.clase==='llegada'}
   INC=new Map([...todos].filter(([,i])=>mio(i.equipo)||i.eqs.has(sesion?.equipo)));VIVOS=L.filter(e=>mio(e.equipo));
 }
 
@@ -267,16 +269,21 @@ async function sincronizar(){
     for(const e of EV.filter(e=>e.v===2&&!e.enviado).sort((a,b)=>a.t-b.t)){
       let h;try{h=await NUBE.enviar(e)}catch(x){if(x.rechazado)continue;throw x}
       e.enviado=h;await tx('eventos','readwrite',s=>s.put(e))}
-    const r=await NUBE.traer(cursor),hay=new Map(EV.map(e=>[e.id,e])),n=r.eventos.filter(e=>!hay.get(e.id)?.enviado).map(({recibido,...e})=>({...e,enviado:recibido}));
+    const pedido=Date.now(),r=await NUBE.traer(cursor),hay=new Map(EV.map(e=>[e.id,e])),n=r.eventos.filter(e=>!hay.get(e.id)?.enviado).map(({recibido,...e})=>({...e,enviado:recibido}));
     if(n.length){await tx('eventos','readwrite',s=>{for(const e of n)s.put(e)});for(const e of n)hay.set(e.id,e);EV=[...hay.values()]}
     if(r.cursor!==cursor){cursor=r.cursor;await poner('cursor',cursor)}
-    if(sesion.entrada&&!sesion.desde&&r.hora){sesion.desde=r.hora-(Date.now()-sesion.entrada);await poner('sesion',sesion)}
-    conexion=true;const antes=sesion.area;derivar();if(sesion.area!==antes)cambioZona();
+    if(sesion.entrada<=pedido&&!sesion.desde&&r.hora){sesion.desde=r.hora-(Date.now()-sesion.entrada);await poner('sesion',sesion)}
+    conexion=true;derivar();
+    if(sesion.area!==zonaMapa){cambioZona();if(!ZONA||AVISADO.includes(ZONA.id))avisar('Ya no vale la orden del COE. Tu zona vuelve a ser '+letraZona(sesion.area)+'.',['Entendido',()=>{}],false,true)}
+    /* le cuenta al COE, una vez por entrada, qué zona se eligió */
+    if(sesion.desde&&!sesion.ingreso){const s=sesion,e=await registrar('ingreso',{area:s.propia,desde:s.desde});if(e){s.ingreso=e.id;if(s===sesion)await poner('sesion',s)}}
     await avisarCOE(n);
   }catch(x){conexion=false}
   finally{enCurso=false;pintar();if(repetir){repetir=false;setTimeout(sincronizar,50)}}
 }
-function cambioZona(){elegido=cercano=null;poner('sesion',sesion).catch(()=>{});armarArea();tocado=false;if(modo==='mapa')encuadrar()}
+/* si hay una hoja abierta o se está marcando un lugar, el mapa se mueve recién al volver: así no se corre la cruz */
+let zonaMapa=null, falta=false;
+function cambioZona(){elegido=cercano=null;poner('sesion',sesion).catch(()=>{});armarArea();if(modo==='mapa')encuadrar();else falta=true}
 /* avisa una sola vez en cada teléfono lo que manda el COE, y le devuelve un acuse por equipo */
 let AVISADO=[];
 async function avisarCOE(n){
@@ -352,11 +359,11 @@ $('norte').style.transform='rotate(-56.5deg)';
 
 let POLIS=[];
 const dentro=(x,y,p)=>{let d=false;for(let i=0,j=p.length-1;i<p.length;j=i++){const[a,b]=p[i],[c,e]=p[j];if(b>y!==e>y&&x<(c-a)*(y-b)/(e-b)+a)d=!d}return d};
-function armarArea(){
+function armarArea(){zonaMapa=sesion.area;
   POLIS=AREAS[sesion.area][1].map(p=>p.map(deFoto));
   $('p-area').setAttribute('d',POLIS.map(p=>'M'+p.map(q=>q.join(',')).join('L')+'Z').join(''));
 }
-function encuadrar(){tocado=false;const t=POLIS.flat();if(!t.length)return;if(pos&&fresca()){const q=aMarco(pos);if(enMapa(q))t.push(q)}
+function encuadrar(){tocado=falta=false;const t=POLIS.flat();if(!t.length)return;if(pos&&fresca()){const q=aMarco(pos);if(enMapa(q))t.push(q)}
   const xs=t.map(p=>p[0]),ys=t.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),a=(mapa.clientHeight||400)/(mapa.clientWidth||360);
   V.w=Math.max((x1-x0)*1.25,(y1-y0)*1.4/a,120);V.x=(x0+x1)/2-V.w/2;V.y=(y0+y1)/2-V.w*a/2;vista()}
 function irA([x,y],w){tocado=true;V.w=w||V.w;V.x=x-V.w/2;V.y=y-V.w*mapa.clientHeight/mapa.clientWidth/2;vista()}
@@ -474,7 +481,7 @@ function abrir(tit,cuerpo,pie,cerrar='Cerrar'){
   hoja.dataset.tit=tit;hoja.innerHTML=`<header><h2 id="h-tit" tabindex="-1">${tit}</h2>${cerrar?`<button type="button" class="b" data-h="cerrar">${cerrar}</button>`:''}</header><div class="cuerpo">${cuerpo}</div>${pie?`<div class="pie">${pie}</div>`:''}`;
   limpiarAviso();const nueva=hoja.hidden;hoja.hidden=false;$('app').inert=true;hoja.querySelector('.cuerpo').scrollTop=sc||0;if(nueva||!sc)$('h-tit').focus({preventScroll:true});
 }
-function cerrar(){hoja.hidden=true;hoja.dataset.tit='';$('app').inert=false;modo='mapa';pintar();foco?.focus?.()}
+function cerrar(){hoja.hidden=true;hoja.dataset.tit='';$('app').inert=false;modo='mapa';pintar();if(falta)encuadrar();foco?.focus?.()}
 /* marcar un incidente: 1) el lugar en el mapa, 2) qué es, 3) los datos. La cruz arranca donde está el teléfono; sin ubicación hay que mover el mapa */
 let inicioCruz='';
 const enGPS=()=>pos&&fresca()&&enMapa(aMarco(pos)), aGPS=()=>({lat:pos.lat,lon:pos.lon,precision:pos.acc,fuente:pos.ej?'ejemplo':'gps'});
@@ -530,7 +537,7 @@ function hojaRegistro(){
   <h3>Incidentes de ${esc(sesion.equipo)}</h3>${ins.map(i=>`<button type="button" class="item" data-ver="${i.id}"><b>${TIPOS[i.tipo][0]}</b><span class="est">${estadoDe(i)} · prioridad ${PRIO[i.prioridad].toLowerCase()}</span><span>${cuando(i.t)} · ${envio(i)}</span></button>`).join('')||'<p class="txt">Ninguno.</p>'}
   <h3>Recorrido</h3>${ot.map(e=>`<div class="item"><b>${ACCION[e.clase]}</b><span>${cuando(e.t)} · ${esc(e.operador)} · ${e.pos?'con ubicación':'sin ubicación'}</span></div>`).join('')||'<p class="txt">Nada registrado.</p>'}`);
 }
-let offline=null, persiste=false;
+let offline=null, persiste=false, previa=null;
 const paso=(si,t,d)=>`<div class="paso ${si?'si':'no'}"><i>${si?'✓':'!'}</i><div><b>${t}</b><span>${d}</span></div></div>`;
 function hojaMenu(){
   modo='hoja';const inst=matchMedia('(display-mode:standalone)').matches||navigator.standalone,gps=pos&&!pos.ej;
@@ -541,11 +548,12 @@ function hojaMenu(){
   +`<h3>Pantalla</h3><button type="button" class="b" style="width:100%" data-h="tema">${document.documentElement.dataset.tema==='oscuro'?'Usar pantalla clara':'Usar pantalla oscura'}</button><h3>Prueba</h3><p class="txt">Para probar fuera de Zárate, usá una ubicación inventada dentro del área.</p><div class="pila"><button type="button" class="b" data-h="ejemplo">${ejemplo?'Volver al GPS real':'Usar ubicación de ejemplo'}</button><button type="button" class="b" data-h="cambiar">Cambiar equipo o zona</button><button type="button" class="b" data-h="borrar">Borrar los datos de este teléfono</button></div>`);
 }
 function hojaIngreso(){
-  modo='hoja';const s=sesion||{nombre:'',equipo:'Alfa',area:'E'};
-  abrir('SAR Campo',`<img class="logo entero" src="../coe/logo-sar.png" width="500" height="190" alt="SAR, Cuerpo Argentino de Rescate"><p class="txt">Versión de prueba, sin contraseña. Lo que marques llega al COE y lo puede ver cualquiera que tenga el enlace: usá solo datos inventados.</p>
+  /* la primera vez no hay nada elegido: una zona puesta por defecto le llegaría al COE como si fuera cierta */
+  modo='hoja';const s=sesion||previa||{nombre:'',equipo:'',area:''},nada=t=>`<option value="" disabled selected>${t}</option>`;
+  abrir('SAR Campo',`${previa?'<div class="radio" style="margin-bottom:12px">La app se actualizó. Confirmá tu equipo y tu zona.</div>':''}<img class="logo entero" src="../coe/logo-sar.png" width="500" height="190" alt="SAR, Cuerpo Argentino de Rescate"><p class="txt">Versión de prueba, sin contraseña. Lo que marques llega al COE y lo puede ver cualquiera que tenga el enlace: usá solo datos inventados.</p>
   <label for="s-nombre">Tu nombre o un apodo</label><input id="s-nombre" type="text" autocomplete="off" maxlength="40" value="${esc(s.nombre)}">
-  <label for="s-equipo">Equipo</label><select id="s-equipo">${EQUIPOS.map(n=>`<option${n===s.equipo?' selected':''}>${n}</option>`).join('')}</select>
-  <label for="s-area">Zona</label><select id="s-area">${Object.keys(AREAS).map(k=>`<option value="${k}"${k===s.area?' selected':''}>${letraZona(k)}</option>`).join('')}</select><p class="txt" style="margin-top:6px">Si el COE te asigna otra, cambia sola y te avisa.</p>
+  <label for="s-equipo">Equipo</label><select id="s-equipo">${s.equipo?'':nada('Elegí tu equipo')}${EQUIPOS.map(n=>`<option${n===s.equipo?' selected':''}>${n}</option>`).join('')}</select>
+  <label for="s-area">Zona</label><select id="s-area">${s.area?'':nada('Elegí tu zona')}${Object.keys(AREAS).map(k=>`<option value="${k}"${k===s.area?' selected':''}>${letraZona(k)}</option>`).join('')}</select><p class="txt" style="margin-top:6px">El COE ve la zona que elegís. Si después te asigna otra, cambia sola y te avisa.</p>
   <p class="txt" style="margin-top:16px">Al entrar se pide tu ubicación. Se guarda junto con cada cosa que registres; la app no te sigue cuando está cerrada.</p>`,'<button type="button" class="b pri grande" data-h="entrar">Entrar</button>',sesion?'Cancelar':'');
 }
 hoja.addEventListener('input',e=>{if(e.target.id==='f-nota'&&borrador){borrador.nota=e.target.value;guardarBorrador()}});
@@ -567,8 +575,9 @@ hoja.addEventListener('click',async e=>{
   else if(d.h==='guardar')guardarIncidente(b);
   else if(d.h==='ver'){const id=b.parentNode.dataset.ref;cerrar();elegir(id)}
   else if(d.h==='entrar'){const n=$('s-nombre').value.trim();if(!n){avisar('Escribí tu nombre.');$('s-nombre').focus();return}
+    for(const[k,t]of[['s-equipo','Elegí tu equipo.'],['s-area','Elegí tu zona.']])if(!$(k).value){avisar(t);$(k).focus();return}
     const s={nombre:n,equipo:$('s-equipo').value,area:$('s-area').value,propia:$('s-area').value,entrada:Date.now()};try{await poner('sesion',s)}catch(x){avisar(NO_GUARDO,null,true);return}
-    sesion=s;if(ejemplo)alternarEjemplo();entrar();cerrar()}
+    sesion=s;previa=null;if(ejemplo)alternarEjemplo();entrar();cerrar();recuperar()}
   else if(d.h==='cambiar')hojaIngreso();
   else if(d.h==='ejemplo'){alternarEjemplo();cerrar();encuadrar()}
   else if(d.h==='borrar'){if(!d.arm){d.arm=1;b.textContent=pendientes()?'Tocá de nuevo: se pierden '+pendientes()+' sin enviar':'Tocá de nuevo para borrar';return}
@@ -584,6 +593,12 @@ function alternarEjemplo(){ejemplo=!ejemplo;pos=null;gpsErr='';
 $('b-registro').onclick=hojaRegistro;$('b-menu').onclick=()=>hojaMenu();
 
 /* ---------- arranque ---------- */
+/* cuando sw.js instala una versión nueva, la página se recarga sola, pero nunca con algo a medio hacer */
+let nueva=false, tenia=false;
+function recargar(){if(nueva&&!borrador&&!ejemplo&&!enCurso&&!$('aviso').innerHTML&&(hoja.hidden||!sesion&&!$('s-nombre')?.value))location.reload()}
+if('serviceWorker'in navigator){tenia=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(tenia){nueva=true;recargar()}tenia=true});setInterval(recargar,5000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r?.update()).catch(()=>{})})}
 async function prepararOffline(){
   try{await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
     const fs=['./index.html','./manifest.webmanifest','./icono-180.png','../base.json','../nube.js','../coe/calles.json','../coe/capas-coe.json','../coe/logo-sar.png','../coe/inter.woff2'];
@@ -593,14 +608,19 @@ async function prepararOffline(){
 }
 function entrar(){derivar();armarArea();tocado=false;encuadrar();pintar();pintarYo();if(!ejemplo)arrancarGPS();sincronizar();
   navigator.storage?.persist?.().then(p=>persiste=p,()=>{})}
+function recuperar(){if(borrador&&!borrador.tipo&&!borrador.lugar)borrador=null;if(borrador){borrador.tipo?hojaForm():hojaTipos();avisar('Recuperamos el incidente que estabas cargando.')}}
 (async()=>{
   cargarBase();if('serviceWorker'in navigator)prepararOffline();else offline=false;
   try{db=await abrirDB();EV=await tx('eventos','readonly',s=>s.getAll());sesion=await leer('sesion');cursor=await leer('cursor')||null;borrador=await leer('borrador')||null;AVISADO=await leer('avisado')||[];if(sesion)sesion.propia??=sesion.area}
   catch(e){abrir('No se puede usar en este teléfono','<p>El navegador no permite guardar datos. Si está en modo privado o incógnito, abrí la página en modo normal.</p>','','');return}
   /* teléfonos que probaron la versión anterior, con equipos SAR 1 a SAR 10 */
   const viejo=/^SAR (\d+)$/.exec(sesion?.equipo);if(viejo){sesion.equipo=EQUIPOS[viejo[1]-1];poner('sesion',sesion).catch(()=>{})}
+  /* sesiones guardadas antes de campo-10: no tienen hora de entrada. Si una orden vieja del COE las había movido, no se sabe cuál zona vale y se pregunta.
+     Si no, siguen igual y cuentan solo las órdenes que lleguen desde lo último recibido */
+  if(sesion&&!sesion.entrada){if(sesion.area!==sesion.propia){previa={...sesion,area:sesion.propia};sesion=null}
+    else{sesion.entrada=Date.now();sesion.desde=Date.parse(cursor)||1;poner('sesion',sesion).catch(()=>{})}}
   if(!sesion){hojaIngreso();return}
-  entrar();if(borrador&&!borrador.tipo&&!borrador.lugar)borrador=null;if(borrador){borrador.tipo?hojaForm():hojaTipos();avisar('Recuperamos el incidente que estabas cargando.')}
+  entrar();recuperar();
 })();
 </script>
 </body>
