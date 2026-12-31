@@ -3,14 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SAR Campo</title>
+<title>Campo · SAR</title>
 <meta name="theme-color" content="#ffffff">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SAR Campo">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icono-180.png">
-<link rel="apple-touch-icon" href="icono-180.png">
+<link rel="icon" type="image/png" sizes="64x64" href="icono-pestana.png">
+<link rel="apple-touch-icon" href="icono-sar-180.png">
+<meta name="description" content="Marcar incidentes. Versión de prueba.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_AR">
+<meta property="og:site_name" content="SAR">
+<meta property="og:title" content="Campo · SAR">
+<meta property="og:description" content="Marcar incidentes. Versión de prueba.">
+<meta property="og:url" content="https://susekr.github.io/sar-zarate/campo/">
+<meta property="og:image" content="https://susekr.github.io/sar-zarate/campo/miniatura.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Campo · SAR">
+<meta name="twitter:card" content="summary_large_image">
 <script>try{if(localStorage.getItem('campo-tema')==='oscuro'){document.documentElement.dataset.tema='oscuro';document.querySelector('meta[name=theme-color]').content='#151e2d'}}catch(e){}</script>
 <style>
 /* Pantalla del operador: mapa a pantalla completa, acciones grandes abajo, al alcance del pulgar. La letra, el logo, las calles y los lugares de ayuda son los de ../coe/ y quedan guardados en el teléfono (sw.js).
@@ -712,7 +724,7 @@ if('serviceWorker'in navigator){tenia=!!navigator.serviceWorker.controller;
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r?.update()).catch(()=>{})})}
 async function prepararOffline(){
   try{await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
-    const fs=['./index.html','./manifest.webmanifest','./icono-180.png','../base.json','../nube.js','../menu.js','../coe/calles.json','../coe/capas-coe.json','../coe/logo-sar.png','../coe/inter.woff2'];
+    const fs=['./index.html','./manifest.webmanifest','./icono-sar-180.png','../base.json','../nube.js','../menu.js','../coe/calles.json','../coe/capas-coe.json','../coe/logo-sar.png','../coe/inter.woff2'];
     offline=(await Promise.all(fs.map(f=>caches.match(new URL(f,location.href).href)))).every(Boolean);
   }catch(e){offline=await caches?.match?.(new URL('./index.html',location.href).href).then(Boolean,()=>false)??false}
   if(hoja.dataset.tit==='Antes de salir'&&!hoja.hidden)hojaMenu();

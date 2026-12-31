@@ -2,8 +2,8 @@
    Al cambiar cualquier archivo de la lista hay que subir VERSION: si no, los teléfonos siguen con la copia vieja.
    Una versión nueva se instala completa o no se instala. Apenas está lista reemplaza a la anterior y la página se recarga sola
    cuando no hay nada a medio cargar (ver "recargar" en index.html). Al subir VERSION, subir también el ?v= de nube.js en campo y coe, y el de menu.js en campo, coe y mapa. */
-const VERSION = 'campo-19';
-const ARCHIVOS = ['./index.html', './manifest.webmanifest', './icono-180.png', './icono-512.png', '../base.json', '../nube.js', '../menu.js',
+const VERSION = 'campo-20';
+const ARCHIVOS = ['./index.html', './manifest.webmanifest', './icono-sar-180.png', './icono-sar-512.png', './icono-pestana.png', '../base.json', '../nube.js', '../menu.js',
   '../coe/calles.json', '../coe/capas-coe.json', '../coe/logo-sar.png', '../coe/inter.woff2'];
 
 self.addEventListener('install', e => {
