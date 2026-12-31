@@ -350,10 +350,10 @@ function pintarYo(){
   if(gpsErr==='negado'){c='mal';t='El COE no ve dónde estás. Tocá para activar tu ubicación'}
   else if(gpsErr==='falta'){c='media';t='Falta activar tu ubicación. Tocá acá'}
   else if(!pos){c=gpsErr?'mal':'';t=gpsErr?'Sin señal de GPS. Salí a cielo abierto':'Buscando tu ubicación'}
-  else if(!enMapa(aMarco(pos))){c='mal';t='Estás fuera del mapa de Zárate'}
+  else if(!enMapa(aMarco(pos)))t=''; /* fuera de Zárate no hace falta decirlo: se explica solo al tocar el botón de centrar */
   else if(!fresca()){c='mal';t='Ubicación de hace '+Math.round(edad()/60000)+' min'}
   else{c=pos.acc>50?'media':'ok';t=(pos.ej?'Ubicación de ejemplo':'Ubicación')+' ±'+pos.acc+' m'}
-  b.className='gps '+c;b.lastElementChild.textContent=t;
+  b.hidden=!t;b.className='gps '+c;b.lastElementChild.textContent=t;
   if(!pos)return;const[x,y]=aMarco(pos);
   el('circle',{cx:x,cy:y,r:pos.acc/UM,fill:'var(--baja)','fill-opacity':.15,stroke:'var(--baja)','stroke-width':1,'vector-effect':'non-scaling-stroke'},g);
   const m=el('g',{class:'esc','data-x':x,'data-y':y,transform:tr(x,y)},g);
@@ -403,7 +403,7 @@ function encuadrar(){tocado=falta=false;const t=POLIS.flat();if(!t.length)return
   const xs=t.map(p=>p[0]),ys=t.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),a=(mapa.clientHeight||400)/(mapa.clientWidth||360);
   V.w=Math.max((x1-x0)*1.25,(y1-y0)*1.4/a,120);V.x=(x0+x1)/2-V.w/2;V.y=(y0+y1)/2-V.w*a/2;vista()}
 function irA([x,y],w){tocado=true;V.w=w||V.w;V.x=x-V.w/2;V.y=y-V.w*mapa.clientHeight/mapa.clientWidth/2;vista()}
-function centrarYo(){if(pos&&enMapa(aMarco(pos)))irA(aMarco(pos),Math.min(V.w,180));else avisar(pos?'Estás fuera del mapa de Zárate.':'Todavía no hay ubicación.')}
+function centrarYo(){if(pos&&enMapa(aMarco(pos)))irA(aMarco(pos),Math.min(V.w,180));else avisar(pos?'Tu ubicación está fuera de Zárate, por eso no aparece en el mapa.':'Todavía no hay ubicación.')}
 function zoomEn(f,cx,cy){const r=mapa.getBoundingClientRect(),k=V.w/r.width,px=V.x+(cx-r.left)*k,py=V.y+(cy-r.top)*k,nw=Math.max(40,Math.min(W*1.2,V.w*f)),nk=nw/r.width;
   V.x=px-(cx-r.left)*nk;V.y=py-(cy-r.top)*nk;V.w=nw;tocado=true;vista()}
 const medio=()=>{const r=mapa.getBoundingClientRect();return[r.left+r.width/2,r.top+r.height/2]};
@@ -524,7 +524,7 @@ const enGPS=()=>pos&&fresca()&&enMapa(aMarco(pos)), aGPS=()=>({lat:pos.lat,lon:p
 function ubicar(){hoja.hidden=true;hoja.dataset.tit='';$('app').inert=false;limpiarAviso();elegido=cercano=null;modo='ubicar';pintar();
   const l=borrador.lugar,q=l?aMarco(l):enGPS()?aMarco(pos):null;irA(q&&enMapa(q)?q:[V.x+V.w/2,V.y+V.w*mapa.clientHeight/mapa.clientWidth/2],q&&enMapa(q)?Math.min(V.w,150):V.w);inicioCruz=firmaV()}
 function usarLugar(){const quieto=firmaV()===inicioCruz;
-  if(quieto&&!borrador.lugar&&!enGPS())return avisar('Todavía no hay ubicación. Mové el mapa hasta el lugar del incidente.');
+  if(quieto&&!borrador.lugar&&!enGPS())return avisar((pos&&fresca()?'':'Todavía no hay ubicación. ')+'Mové el mapa hasta el lugar del incidente.');
   if(!quieto)borrador.lugar={...centro(),fuente:'mapa'};else if(!borrador.lugar)borrador.lugar=aGPS();
   guardarBorrador();modo='hoja';pintar();borrador.tipo?hojaForm():hojaTipos()}
 function hojaTipos(){modo='hoja';abrir('¿Qué encontraste?',dirHTML(borrador.lugar)+'<div class="tipos" style="margin-top:12px">'+Object.entries(TIPOS).map(([k,t])=>`<button type="button" data-tipo="${k}">${ic(t[1])}${t[0]}</button>`).join('')+'</div>','','Cancelar')}
