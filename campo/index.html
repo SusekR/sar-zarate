@@ -151,7 +151,11 @@ h1,h2,h3,p{margin:0}
 #velo{display:none;fill:var(--bg);opacity:.66;pointer-events:none}.con-foco #velo{display:block}.con-foco .inc:not(.foco){opacity:.32}.con-foco #g-ref .mk{opacity:.35}
 /* el nombre del COE se lee siempre, también con el mapa alejado */
 .mk .sigla{font-size:13px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--m-halo);stroke-width:4px;text-anchor:middle}
-.hoja header a.b{display:grid;place-items:center;text-decoration:none}#p-foco{stroke-width:4}.con-foco #p-area:not(.foco){opacity:.5}
+.hoja header .atras{display:flex;align-items:center;gap:5px;text-decoration:none}.hoja header .atras svg{flex:none;width:20px;height:20px}.hoja header:has(.atras){padding-left:8px}.hoja header:has(.atras) h2{font-size:18px}
+/* pregunta antes de borrar lo que se estaba cargando */
+.duda{position:fixed;inset:0;z-index:8;display:grid;align-items:end;justify-items:center;padding:12px 12px calc(12px + env(safe-area-inset-bottom));background:rgba(8,16,32,.55)}
+.duda>div{width:100%;max-width:460px;padding:20px;border-radius:16px;background:var(--panel);box-shadow:var(--flota)}.duda h2{font-size:20px;line-height:1.2}.duda p{margin:6px 0 16px}.duda .b{min-height:56px;font-size:16px}
+.tipos button[aria-pressed=true]{border:2px solid var(--accent)}#p-foco{stroke-width:4}.con-foco #p-area:not(.foco){opacity:.5}
 </style>
 </head>
 <body>
@@ -175,10 +179,11 @@ h1,h2,h3,p{margin:0}
   <div class="barra" id="barra"></div>
 </div>
 <div class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="h-tit" hidden></div>
+<div class="duda" id="duda" role="alertdialog" aria-modal="true" aria-labelledby="d-tit" aria-describedby="d-txt" hidden><div><h2 id="d-tit">¿Descartar el incidente?</h2><p id="d-txt">Todavía no lo guardaste: se borra lo que cargaste.</p><div class="fila"><button type="button" class="b urge" data-d="si">Descartar</button><button type="button" class="b pri" data-d="no">Seguir cargando</button></div></div></div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
 <script src="../nube.js?v=14"></script>
-<script src="../menu.js?v=1"></script>
+<script src="../menu.js?v=2"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
@@ -294,7 +299,7 @@ async function sincronizar(){
 }
 /* si hay una hoja abierta o se está marcando un lugar, el mapa se mueve recién al volver: así no se corre la cruz */
 let zonaMapa=null, falta=false;
-function cambioZona(){elegido=cercano=null;poner('sesion',sesion).catch(()=>{});armarArea();if(modo==='mapa')encuadrar();else falta=true}
+function cambioZona(){elegido=cercano=null;olvidar(k=>k.startsWith('foco:'));poner('sesion',sesion).catch(()=>{});armarArea();if(modo==='mapa')encuadrar();else falta=true}
 /* avisa una sola vez en cada teléfono lo que manda el COE, y le devuelve un acuse por equipo */
 let AVISADO=[];
 async function avisarCOE(n){
@@ -474,9 +479,9 @@ function queEntren(ps){const w=mapa.clientWidth||360,h=mapa.clientHeight||400,a=
     k=Math.max((x1-x0)/Math.max(60,a.x1-a.x0),(y1-y0)/Math.max(50,a.y1-a.y0),.35);
   tocado=true;V.w=k*w;V.x=(x0+x1)/2-(a.x0+a.x1)/2*k;V.y=(y0+y1)/2-(a.y0+a.y1)/2*k;vista();puesto=firmaV()}
 function acomodar(){const i=INC.get(elegido);if(!i)return;const q=aMarco(i.lugar);queEntren([q,...(cercano?[cercano.p]:i.area?ZONAS[i.area].flat():[[q[0]-50,q[1]-50],[q[0]+50,q[1]+50]])])}
-function elegir(id,c){const i=INC.get(id);if(!i)return;if(!enMapa(aMarco(i.lugar)))return avisar('El lugar está fuera del mapa.');elegido=id;cercano=c||null;pintar();acomodar()}
-function soltarElegido(){elegido=cercano=null;pintar();encuadrar()}
-function pintarFoco(){const i=INC.get(elegido);if(!i)elegido=cercano=null;svg.classList.toggle('con-foco',!!i&&modo==='mapa');
+function elegir(id,c){const i=INC.get(id);if(!i)return;if(!enMapa(aMarco(i.lugar)))return avisar('El lugar está fuera del mapa.');abrirPaso('foco:'+id,()=>elegir(id,c));ocultar();modo='mapa';elegido=id;cercano=c||null;pintar();acomodar()}
+function soltarElegido(){cerrar()}
+function pintarFoco(){const i=INC.get(elegido);if(!i&&elegido){olvidar(k=>k==='foco:'+elegido);elegido=cercano=null}svg.classList.toggle('con-foco',!!i&&modo==='mapa');
   $('p-foco').setAttribute('d',i?.area&&i.area!==sesion.area?trazo(i.area):'');$('p-hueco').setAttribute('d',i?.area?trazo(i.area):'');$('p-area').classList.toggle('foco',i?.area===sesion.area);
   const g=$('g-cerca');g.textContent='';if(!i||!cercano)return;const a=aMarco(i.lugar),[x,y]=cercano.p;
   el('path',{d:`M${a}L${x} ${y}`,fill:'none',stroke:'var(--ink)','stroke-width':2,'stroke-dasharray':'2 6','stroke-linecap':'round','vector-effect':'non-scaling-stroke'},g);
@@ -497,17 +502,17 @@ function pintar(){
     el('circle',{r:24,fill:'transparent'},m);if(i.id===elegido)el('circle',{r:23,fill:'none',stroke:'var(--ink)','stroke-width':4},m);el('circle',{r:16,fill:r?'var(--ok)':`var(--${i.prioridad})`,stroke:'#fff','stroke-width':3},m);
     const s=el('g',{transform:'translate(-10.500,-10.500) scale(.875)',fill:'none',stroke:'var(--panel)','stroke-width':2.4,'stroke-linecap':'round','stroke-linejoin':'round'},m);s.innerHTML=r?'<path d="M5 12.500l5 5L19 7"/>':TIPOS[i.tipo][1]}
   const b=$('barra');
-  if(modo==='ubicar')b.innerHTML='<p>¿Dónde es? Tocá el lugar o mové el mapa</p><p class="txt" id="cruz" style="margin:0;min-height:1.4em"></p><div class="fila"><button class="b" data-a="volver">Cancelar</button><button class="b pri" data-a="usar">Usar este lugar</button></div>';
+  if(modo==='ubicar')b.innerHTML='<p>¿Dónde es? Tocá el lugar o mové el mapa</p><p class="txt" id="cruz" style="margin:0;min-height:1.4em"></p><div class="fila"><button class="b" data-a="volver">'+(ultimo()?.k==='mover'?'Atrás':'Cancelar')+'</button><button class="b pri" data-a="usar">Usar este lugar</button></div>';
   else{const O={asignada:0,camino:1,curso:2},a=[...INC.values()].filter(abierto).sort((x,y)=>O[comoVoy(x)]-O[comoVoy(y)]||y.t-x.t),i=INC.get(elegido)||a[0];
     b.innerHTML=(cercano?`<p class="cer"><b>${esc(cercano.n)}</b><br>${cercano.q}, a ${lejos(cercano.m)} en línea recta</p>`:'')+(i?`<button class="b tarea${comoVoy(i)==='asignada'?' falta':''}" data-ver="${i.id}"><span>${TIPOS[i.tipo][0]} · ${zonaInc(i)}</span><b>${estadoDe(i)}${!elegido&&a.length>1?' · hay '+(a.length-1)+' más':''}</b></button>`:'')+'<button class="b pri grande" data-a="nuevo">Marcar incidente</button><div class="fila">'+(elegido?'<button class="b" data-a="soltar">Volver a mi zona</button>':enZona?'<button class="b" data-a="sin_novedad">Sin novedad</button><button class="b" data-a="salida">Salí de la zona</button>':'<button class="b" data-a="llegada">Llegué a la zona</button>')+'</div>'}
 }
 $('barra').onclick=async e=>{
   const v=e.target.closest('[data-ver]');if(v)return hojaIncidente(v.dataset.ver);
   const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
-  if(a==='nuevo'){borrador={tipo:null,prioridad:null,lugar:null,personas:null,atencion:[],nota:''};ubicar()}
+  if(a==='nuevo'){if(borrador)return cerrar();/* quedó uno a medio cargar: se sigue con ese */RUTA=[];borrador={tipo:null,prioridad:null,lugar:null,personas:null,atencion:[],nota:''};ubicar()}
   else if(a==='soltar')soltarElegido();
   else if(ACCION[a]){b.disabled=true;const ev=await registrar(a,{});if(ev)avisar(ACCION[a]+', '+hora(ev.t)+'. Guardado en el teléfono.',['Deshacer',async()=>{if(await registrar('anula',{ref:ev.id}))avisar('Deshecho.')}]);else pintar()}
-  else if(a==='volver'){if(borrador.tipo){modo='hoja';pintar();hojaForm()}else{borrador=null;guardarBorrador();modo='mapa';pintar();encuadrar()}}
+  else if(a==='volver')volver();
   else if(a==='usar')usarLugar()
 };
 
@@ -520,24 +525,51 @@ function avisar(txt,acc,error,fijo){clearTimeout(reloj);const a=$('aviso');a.cla
 /* al cambiar de pantalla se quita el aviso, salvo que sea un error */
 function limpiarAviso(){if(!$('aviso').classList.contains('error'))$('aviso').innerHTML=''}
 
+/* ---------- volver atrás ----------
+   RUTA son los pasos abiertos encima del mapa, en orden. Cada uno tiene una clave y sabe volver a dibujarse. Vacía, se ve el mapa.
+   Volver saca el último y dibuja el anterior: lo hacen el botón "Atrás", Escape y el "atrás" del teléfono (ATRAS, en menu.js).
+   Volver nunca registra, deshace ni envía nada. Lo único que puede borrar es un incidente sin guardar, y antes pregunta. */
+let RUTA=[], duda='';
+const FLECHA='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5.500L4.500 12l6.500 6.500"/></svg>';
+const ultimo=()=>RUTA[RUTA.length-1], BORRADOR=['ubicar','tipos','form','mover'], cargando=()=>!!borrador&&BORRADOR.includes(ultimo()?.k);
+const conDatos=()=>!!borrador&&(!!borrador.tipo||borrador.lugar?.fuente==='mapa');
+/* cada hoja lo llama al dibujarse. Si el paso ya estaba, se vuelve a ese en vez de sumar otro */
+function abrirPaso(k,ver){const n=RUTA.findIndex(p=>p.k===k),u=ultimo();if(n>=0)RUTA.length=n+1;else{if(u&&!hoja.hidden)u.y=hoja.querySelector('.cuerpo')?.scrollTop;RUTA.push({k})}ultimo().ver=ver;ATRAS.ver()}
+function olvidar(f){RUTA=RUTA.filter(p=>!f(p.k));ATRAS.ver()}
+/* dibuja el último paso que quedó, o el mapa */
+function mostrarUltimo(){let u;while((u=ultimo())&&/^(inc|foco):/.test(u.k)&&!INC.has(u.k.slice(u.k.indexOf(':')+1)))RUTA.pop();
+  if(!u)return cerrar();const y=u.y;u.ver();if(y&&!hoja.hidden)hoja.querySelector('.cuerpo').scrollTop=y}
+/* delTelefono: sin nada más que cerrar, la pregunta no suma un paso. Otro "atrás" sale de la pantalla y lo cargado queda en el teléfono */
+function volver(delTelefono){if(duda)return preguntar('');const u=ultimo();if(!u)return;insistio=false;
+  if(u.k==='ubicar')return descartar(delTelefono);
+  RUTA.pop();if(u.k.startsWith('foco:')&&RUTA.length){elegido=cercano=null;falta=true}mostrarUltimo()}
+function descartar(delTelefono){if(conDatos()&&duda===''){preguntar(delTelefono?'telefono':'boton');return}preguntar('');borrador=null;guardarBorrador();cerrar();encuadrar()}
+function preguntar(q){if(q===duda)return;duda=q;$('duda').hidden=!q;hoja.inert=!!q;$('app').inert=!!q||!hoja.hidden;if(q){limpiarAviso();$('duda').querySelector('[data-d=no]').focus({preventScroll:true})}ATRAS.ver()}
+$('duda').onclick=e=>{const d=e.target.dataset.d;if(d==='si')descartar();else if(d||e.target===$('duda'))preguntar('')};
+
 /* ---------- hojas ---------- */
 const hoja=$('hoja'), INGRESO='SAR Campo';let foco=null;
 function abrir(tit,cuerpo,pie,cerrar='Cerrar'){
   const sc=hoja.dataset.tit===tit?hoja.querySelector('.cuerpo')?.scrollTop:0;if(hoja.hidden)foco=document.activeElement;
-  hoja.dataset.tit=tit;hoja.innerHTML=`<header><h2 id="h-tit" tabindex="-1">${tit}</h2>${cerrar?`<button type="button" class="b" data-h="cerrar">${cerrar}</button>`:tit===INGRESO?'<a class="b" href="../index.html">Inicio</a>':''}</header><div class="cuerpo">${cuerpo}</div>${pie?`<div class="pie">${pie}</div>`:''}`;
+  /* arriba a la izquierda, volver un paso; a la derecha, "Cerrar" si no hay paso anterior, o "Cancelar" si se está cargando un incidente */
+  const antes=RUTA.length>1?`<button type="button" class="b atras" data-h="atras">${FLECHA}Atrás</button>`:tit===INGRESO&&!sesion?`<a class="b atras" href="../index.html">${FLECHA}Inicio</a>`:'';
+  hoja.dataset.tit=tit;hoja.innerHTML=`<header>${antes}<h2 id="h-tit" tabindex="-1">${tit}</h2>${cargando()?'<button type="button" class="b" data-h="descartar">Cancelar</button>':cerrar&&!antes?`<button type="button" class="b" data-h="cerrar">${cerrar}</button>`:''}</header><div class="cuerpo">${cuerpo}</div>${pie?`<div class="pie">${pie}</div>`:''}`;
   limpiarAviso();const nueva=hoja.hidden;hoja.hidden=false;$('app').inert=true;hoja.querySelector('.cuerpo').scrollTop=sc||0;if(nueva||!sc)$('h-tit').focus({preventScroll:true});
 }
-function cerrar(){hoja.hidden=true;hoja.dataset.tit='';$('app').inert=false;modo='mapa';pintar();if(falta)encuadrar();foco?.focus?.()}
+function ocultar(){hoja.hidden=true;hoja.dataset.tit='';$('app').inert=false}
+/* cierra todo y vuelve al mapa. Si hay un incidente a medio cargar, vuelve a ese */
+function cerrar(){const n=borrador?RUTA.map(p=>BORRADOR.includes(p.k)).lastIndexOf(true):-1,habia=elegido;elegido=cercano=null;RUTA.length=n+1;ATRAS.ver();if(n>=0)return RUTA[n].ver();
+  ocultar();modo='mapa';pintar();if(falta||habia)encuadrar();foco?.focus?.()}
 /* marcar un incidente: 1) el lugar en el mapa, 2) qué es, 3) los datos. La cruz arranca donde está el teléfono; sin ubicación hay que mover el mapa */
 let inicioCruz='';
 const enGPS=()=>pos&&fresca()&&enMapa(aMarco(pos)), aGPS=()=>({lat:pos.lat,lon:pos.lon,precision:pos.acc,fuente:pos.ej?'ejemplo':'gps'});
-function ubicar(){hoja.hidden=true;hoja.dataset.tit='';$('app').inert=false;limpiarAviso();elegido=cercano=null;modo='ubicar';pintar();
+function ubicar(mover){abrirPaso(mover?'mover':'ubicar',()=>ubicar(mover));ocultar();limpiarAviso();elegido=cercano=null;modo='ubicar';pintar();
   const l=borrador.lugar,q=l?aMarco(l):enGPS()?aMarco(pos):null;irA(q&&enMapa(q)?q:[V.x+V.w/2,V.y+V.w*mapa.clientHeight/mapa.clientWidth/2],q&&enMapa(q)?Math.min(V.w,150):V.w);inicioCruz=firmaV()}
 function usarLugar(){const quieto=firmaV()===inicioCruz;
   if(quieto&&!borrador.lugar&&!enGPS())return avisar((pos&&fresca()?'':'Todavía no hay ubicación. ')+'Mové el mapa hasta el lugar del incidente.');
   if(!quieto)borrador.lugar={...centro(),fuente:'mapa'};else if(!borrador.lugar)borrador.lugar=aGPS();
-  guardarBorrador();modo='hoja';pintar();borrador.tipo?hojaForm():hojaTipos()}
-function hojaTipos(){modo='hoja';abrir('¿Qué encontraste?',dirHTML(borrador.lugar)+'<div class="tipos" style="margin-top:12px">'+Object.entries(TIPOS).map(([k,t])=>`<button type="button" data-tipo="${k}">${ic(t[1])}${t[0]}</button>`).join('')+'</div>','','Cancelar')}
+  guardarBorrador();if(ultimo()?.k==='mover')return volver();modo='hoja';pintar();hojaTipos()}
+function hojaTipos(){modo='hoja';abrirPaso('tipos',hojaTipos);abrir('¿Qué encontraste?',(borrador.lugar?dirHTML(borrador.lugar):'')+'<div class="tipos" style="margin-top:12px">'+Object.entries(TIPOS).map(([k,t])=>`<button type="button" data-tipo="${k}"${k===borrador.tipo?' aria-pressed="true"':''}>${ic(t[1])}${t[0]}</button>`).join('')+'</div>','')}
 const guardarBorrador=()=>poner('borrador',borrador||undefined).catch(()=>{});
 function lugarGPS(){if(!borrador||borrador.lugar?.fuente==='mapa'||!enGPS())return;
   if(!borrador.lugar||pos.acc<borrador.lugar.precision){borrador.lugar={lat:pos.lat,lon:pos.lon,precision:pos.acc,fuente:pos.ej?'ejemplo':'gps'};pintarLugar()}}
@@ -545,14 +577,14 @@ const lugarHTML=()=>{const l=borrador.lugar;return`<div class="lugar ${l?'':'fal
 const pieHTML=()=>{const f=!borrador.prioridad?'Falta elegir la prioridad.':!borrador.lugar?'Falta la ubicación.':'';return`${f?`<p>${f}</p>`:''}<button type="button" class="b pri grande" data-h="guardar" ${f?'disabled':''}>Guardar incidente</button>`};
 function pintarLugar(){const l=$('lugar');if(l){l.outerHTML=lugarHTML();hoja.querySelector('.pie').innerHTML=pieHTML()}}
 function hojaForm(){
-  modo='hoja';const b=borrador;
+  modo='hoja';const b=borrador;abrirPaso('form',hojaForm);
   abrir(TIPOS[b.tipo][0],`${b.tipo==='peligro'||b.prioridad==='alta'?'<div class="radio">Avisá también por radio. No esperes a que lo vea el COE.</div>':''}
   <h3>Prioridad</h3><div class="op">${Object.entries(PRIO).map(([k,n])=>`<button type="button" style="--c:var(--${k})" data-prio="${k}" aria-pressed="${b.prioridad===k}">${n}</button>`).join('')}</div>
   <h3>Lugar</h3>${lugarHTML()}
   <h3>Cantidad de personas (opcional)</h3><div class="cant"><button type="button" class="b" data-n="-1" aria-label="Una menos">−</button><b aria-live="polite">${b.personas??'Sin dato'}</b><button type="button" class="b" data-n="1" aria-label="Una más">+</button></div>
   <h3>Atención especial (opcional)</h3><div class="marcas">${Object.entries(VULN).map(([k,n])=>`<button type="button" data-v="${k}" aria-pressed="${b.atencion.includes(k)}">${n}</button>`).join('')}</div>
   <label for="f-nota">Nota (opcional)</label><textarea id="f-nota" placeholder="Qué pasa y cómo llegar">${esc(b.nota)}</textarea>
-  <p class="txt" style="margin-top:6px">Etapa de prueba: no cargues datos de personas reales.</p>`,pieHTML(),'Cancelar');
+  <p class="txt" style="margin-top:6px">Etapa de prueba: no cargues datos de personas reales.</p>`,pieHTML());
 }
 async function guardarIncidente(btn){
   btn.disabled=true;const{tipo,prioridad,lugar,personas,atencion,nota}=borrador;
@@ -563,8 +595,10 @@ async function guardarIncidente(btn){
 }
 const envio=e=>e.enviado?'Recibido por el COE':'Guardado en el teléfono, sin enviar';
 const cambio=h=>h.clase==='vista'?'Visto por el COE':h.clase==='apoyo'?(h.pide?'Pidió apoyo':'Ya no necesita apoyo'):h.para?'El COE mandó a '+esc(h.para):h.estado?ESTADO[h.estado]:'Nota';
+/* notas a medio escribir de cada incidente: siguen ahí al volver a abrirlo */
+const NOTAS={};
 function hojaIncidente(id){
-  const i=INC.get(id);if(!i)return;modo='hoja';const y=comoVoy(i),pedi=mio(i.apoyo?.equipo),B=(k,t,c='')=>`<button type="button" class="b ${c}" data-est="${k}">${t}</button>`,otros=[...i.eqs].filter(([n])=>!mio(n));
+  const i=INC.get(id);if(!i)return;modo='hoja';abrirPaso('inc:'+id,()=>hojaIncidente(id));const y=comoVoy(i),pedi=mio(i.apoyo?.equipo),B=(k,t,c='')=>`<button type="button" class="b ${c}" data-est="${k}">${t}</button>`,otros=[...i.eqs].filter(([n])=>!mio(n));
   const gente=[i.personas!=null?`${i.personas} ${i.personas===1?'persona':'personas'}`:'',...i.atencion.map(a=>VULN[a].replace(/^Hay (personas con )?/,''))].filter(Boolean).join(' · ');
   abrir(TIPOS[i.tipo][0],`<p><b style="color:var(--${i.prioridad})">Prioridad ${PRIO[i.prioridad].toLowerCase()}</b> · ${estadoDe(i)}</p>
   ${gente?`<p class="gente">${gente}</p>`:''}${i.nota?`<p>${esc(i.nota)}</p>`:''}
@@ -574,11 +608,11 @@ function hojaIncidente(id){
   ${otros.length?'<div class="bloque"><h3>Otros equipos</h3>'+otros.map(([n,x])=>`<p>${esc(n)}: ${x.estado==='asignada'?'avisado por el COE':ESTADO[x.estado].toLowerCase()}</p>`).join('')+'</div>':''}
   <details data-ref="${id}"><summary>Ayuda cerca</summary><div class="cerca-l">${ayudaCerca(i.lugar).map((c,k)=>`<button type="button" data-cerca="${k}"><small>${c.q}</small><b>${esc(c.n)}</b><span>${lejos(c.m)}</span></button>`).join('')}</div><p class="txt" style="margin-top:8px">En línea recta. Confirmá por radio que esté abierto.</p></details>
   <details><summary>Historial</summary><p>${cuando(i.t)} · Lo marcó ${esc(i.equipo)}, ${esc(i.operador)} · ${envio(i)}</p>${i.hist.map(h=>`<p>${cuando(h.t)} · ${cambio(h)} · ${h.equipo==='COE'?'COE':esc(h.equipo)+', '+esc(h.operador)}${h.nota?': '+esc(h.nota):''}</p>`).join('')}</details>
-  <div class="bloque">${abierto(i)?'<label for="i-nota">Agregar una nota (opcional)</label><textarea id="i-nota" placeholder="Qué cambió o qué hace falta"></textarea>':''}
+  <div class="bloque">${abierto(i)?'<label for="i-nota">Agregar una nota (opcional)</label><textarea id="i-nota" placeholder="Qué cambió o qué hace falta">'+esc(NOTAS[id])+'</textarea>':''}
   <div class="pila" data-ref="${id}">${abierto(i)?B('','Guardar solo la nota'):`${i.estado==='resuelta'&&mio(i.fin)?B('curso','Volver a abrirlo'):'<p class="txt">Si hace falta reabrirlo, pedilo por radio.</p>'}`}</div></div>`);
 }
 function hojaRegistro(){
-  modo='hoja';const ins=[...INC.values()].reverse(),ot=VIVOS.filter(e=>ACCION[e.clase]).reverse(),p=pendientes();
+  modo='hoja';abrirPaso('registro',hojaRegistro);const ins=[...INC.values()].reverse(),ot=VIVOS.filter(e=>ACCION[e.clase]).reverse(),p=pendientes();
   abrir('Registro',`<p class="txt">${p?(p===1?'1 registro guardado':p+' registros guardados')+' en este teléfono, sin enviar. Sale solo cuando hay internet y la app está abierta.':'Todo lo registrado ya llegó al COE.'}</p>
   <h3>Incidentes de ${esc(sesion.equipo)}</h3>${ins.map(i=>`<button type="button" class="item" data-ver="${i.id}"><b>${TIPOS[i.tipo][0]}</b><span class="est">${estadoDe(i)} · prioridad ${PRIO[i.prioridad].toLowerCase()}</span><span>${cuando(i.t)} · ${envio(i)}</span></button>`).join('')||'<p class="txt">Ninguno.</p>'}
   <h3>Recorrido</h3>${ot.map(e=>`<div class="item"><b>${ACCION[e.clase]}</b><span>${cuando(e.t)} · ${esc(e.operador)} · ${e.pos?'con ubicación':'sin ubicación'}</span></div>`).join('')||'<p class="txt">Nada registrado.</p>'}`);
@@ -598,7 +632,7 @@ function pasosUbicacion(){const u=navigator.userAgent,B=t=>`<b>${t}</b>`,sale=()
       chrome?`Tocá el menú de tres puntos, ${B('Controles de sitios')} y ${B('Permisos')}.`:'En el menú del navegador, buscá los permisos de este sitio.',`En ${B('Ubicación')}, elegí ${B('Permitir')}.`,
       `Volvé acá y tocá ${B('Ya la activé')}.`],`Si sigue igual, fijate que la ubicación del teléfono esté prendida y que el navegador tenga permiso para usarla.`]}
   return['En este navegador',['Tocá el ícono que está a la izquierda de la dirección y permití la ubicación.',`Tocá ${B('Ya la activé')}.`],'']}
-function hojaUbicacion(){if(!TUBI[gpsErr])return;modo='hoja';
+function hojaUbicacion(){if(!TUBI[gpsErr])return;modo='hoja';abrirPaso('ubicacion',hojaUbicacion);
   const lista=p=>'<ol class="pasos">'+p.map(t=>`<li>${t}</li>`).join('')+'</ol>',pie=t=>`<div class="pila" style="margin-top:0"><button type="button" class="b pri grande" data-h="activar">${t}</button><button type="button" class="b" style="width:100%" data-h="cerrar">Seguir sin ubicación</button></div>`;
   if(gpsErr==='falta')abrir(TUBI.falta,'<p>Así el COE ve dónde estás cada vez que registrás algo, y podés marcar un incidente donde estás parado.</p><p class="txt" style="margin-top:12px">El teléfono te va a preguntar: elegí <b>Permitir</b>. Fuera de Zárate no se guarda dónde estás, y la app no te sigue cuando está cerrada.</p><p class="txt">Si no querés, entrás igual y marcás los incidentes a mano en el mapa.</p>',pie('Activar ubicación'),'');
   else if(gpsErr==='negado'){const[donde,pasos,extra]=pasosUbicacion(),directo='HTMLGeolocationElement'in window;
@@ -609,7 +643,7 @@ function hojaUbicacion(){if(!TUBI[gpsErr])return;modo='hoja';
 let offline=null, persiste=false, previa=null;
 const paso=(si,t,d)=>`<div class="paso ${si?'si':'no'}"><i>${si?'✓':'!'}</i><div><b>${t}</b><span>${d}</span></div></div>`;
 function hojaMenu(){
-  modo='hoja';const inst=instalada(),gps=pos&&!pos.ej&&gpsErr!=='negado';
+  modo='hoja';abrirPaso('menu',hojaMenu);const inst=instalada(),gps=pos&&!pos.ej&&gpsErr!=='negado';
   abrir('Antes de salir',paso(offline===true,offline?'Listo para usar sin señal':offline===false?'Sin señal: no preparado':'Guardando la app en el teléfono',offline?'El mapa y la app están guardados en este teléfono.':offline===false?'Volvé a abrir la página con internet y esperá este aviso.':'Esperá unos segundos con internet.')
   +paso(inst,inst?'Abierta como aplicación':'Falta agregarla a la pantalla de inicio',inst?'Usá siempre este ícono.':'iPhone: en Safari, Compartir y Agregar a inicio. Android: menú de Chrome y Agregar a pantalla principal. Después abrila una vez con internet desde el ícono nuevo e ingresá ahí: puede no compartir los datos con el navegador.')
   +paso(gps,gps?'GPS funcionando':TUBI[gpsErr]||'Buscando tu ubicación',gps?'Precisión actual: ±'+pos.acc+' m.':TUBI[gpsErr]?'<button type="button" class="b" style="width:100%;margin-top:6px" data-h="ubicacion">Ver qué hacer</button>':'Salí a cielo abierto y esperá un momento.')
@@ -618,31 +652,33 @@ function hojaMenu(){
 }
 function hojaIngreso(){
   /* la primera vez no hay nada elegido: una zona puesta por defecto le llegaría al COE como si fuera cierta */
-  modo='hoja';const s=sesion||previa||{nombre:'',equipo:'',area:''},nada=t=>`<option value="" disabled selected>${t}</option>`;
+  modo='hoja';if(sesion)abrirPaso('ingreso',hojaIngreso);const s=sesion||previa||{nombre:'',equipo:'',area:''},nada=t=>`<option value="" disabled selected>${t}</option>`;
   abrir(INGRESO,`${previa?'<div class="radio" style="margin-bottom:12px">La app se actualizó. Confirmá tu equipo y tu zona.</div>':''}<img class="logo entero" src="../coe/logo-sar.png" width="500" height="190" alt="SAR, Cuerpo Argentino de Rescate"><p class="txt">Versión de prueba, sin contraseña. Lo que marques llega al COE y lo puede ver cualquiera que tenga el enlace: usá solo datos inventados.</p>
   <label for="s-nombre">Tu nombre o un apodo</label><input id="s-nombre" type="text" autocomplete="off" maxlength="40" value="${esc(s.nombre)}">
   <label for="s-equipo">Equipo</label><select id="s-equipo">${s.equipo?'':nada('Elegí tu equipo')}${EQUIPOS.map(n=>`<option${n===s.equipo?' selected':''}>${n}</option>`).join('')}</select>
   <label for="s-area">Zona</label><select id="s-area">${s.area?'':nada('Elegí tu zona')}${Object.keys(AREAS).map(k=>`<option value="${k}"${k===s.area?' selected':''}>${letraZona(k)}</option>`).join('')}</select><p class="txt" style="margin-top:6px">El COE ve la zona que elegís. Si después te asigna otra, cambia sola y te avisa.</p>
-  <p class="txt" style="margin-top:16px">Al entrar te pedimos permiso para usar tu ubicación. En Zárate se guarda junto con cada cosa que registres; fuera de Zárate no se guarda. La app no te sigue cuando está cerrada.</p>`,'<button type="button" class="b pri grande" data-h="entrar">Entrar</button>',sesion?'Cancelar':'');
+  <p class="txt" style="margin-top:16px">Al entrar te pedimos permiso para usar tu ubicación. En Zárate se guarda junto con cada cosa que registres; fuera de Zárate no se guarda. La app no te sigue cuando está cerrada.</p>`,'<button type="button" class="b pri grande" data-h="entrar">Entrar</button>','');
 }
-hoja.addEventListener('input',e=>{if(e.target.id==='f-nota'&&borrador){borrador.nota=e.target.value;guardarBorrador()}});
+hoja.addEventListener('input',e=>{if(e.target.id==='f-nota'&&borrador){borrador.nota=e.target.value;guardarBorrador()}else if(e.target.id==='i-nota')NOTAS[ultimo().k.slice(4)]=e.target.value});
 hoja.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;const d=b.dataset;
-  if(d.tipo){borrador.tipo=d.tipo;borrador.prioridad=d.tipo==='peligro'?'alta':null;lugarGPS();guardarBorrador();hojaForm()}
+  /* al volver a cambiar el tipo no se pierde lo demás. La prioridad alta que puso "peligro" sola se pregunta de nuevo */
+  if(d.tipo){if(d.tipo!==borrador.tipo)borrador.prioridad=d.tipo==='peligro'?'alta':borrador.tipo==='peligro'?null:borrador.prioridad;borrador.tipo=d.tipo;lugarGPS();guardarBorrador();hojaForm()}
   else if(d.prio){borrador.prioridad=d.prio;guardarBorrador();hojaForm()}
   else if(d.n){const n=(borrador.personas??0)+ +d.n;borrador.personas=n<=0?null:n;guardarBorrador();b.parentNode.querySelector('b').textContent=borrador.personas??'Sin dato'}
   else if(d.v){const a=borrador.atencion,k=a.indexOf(d.v);k<0?a.push(d.v):a.splice(k,1);guardarBorrador();b.setAttribute('aria-pressed',k<0)}
   else if(d.ver)hojaIncidente(d.ver);
-  else if(d.cerca){const id=b.closest('[data-ref]').dataset.ref,c=ayudaCerca(INC.get(id).lugar)[d.cerca];cerrar();elegir(id,c)}
+  else if(d.cerca){const id=b.closest('[data-ref]').dataset.ref,c=ayudaCerca(INC.get(id).lugar)[d.cerca];elegir(id,c)}
   else if(d.h==='tema'){const o=document.documentElement.dataset.tema!=='oscuro';if(o)document.documentElement.dataset.tema='oscuro';else delete document.documentElement.dataset.tema;document.querySelector('meta[name=theme-color]').content=o?'#151e2d':'#ffffff';try{localStorage.setItem('campo-tema',o?'oscuro':'claro')}catch(x){}hojaMenu()}
   else if(d.est!==undefined){const ref=b.parentNode.dataset.ref,nota=$('i-nota')?.value.trim()||'',k=d.est;if(!k&&!nota){avisar('Escribí la nota primero.');return}
     b.disabled=true;const ev=await registrar(!k?'nota':k.endsWith('apoyo')?'apoyo':'estado',{ref,nota,...(k.endsWith('apoyo')?{pide:k==='apoyo'}:k?{estado:k}:{})});if(!ev){b.disabled=false;return}
-    if(k==='resuelta'){elegido=cercano=null;cerrar()}else{if($('i-nota'))$('i-nota').value='';hojaIncidente(ref);hoja.querySelector('.cuerpo').scrollTop=0}
-    avisar(k==='apoyo'?'Pedido de apoyo guardado. Avisá también por radio.':(k?{camino:'En camino',curso:'En el lugar',resuelta:'Resuelto',noapoyo:'Sin pedido de apoyo'}[k]:'Nota guardada')+', '+hora(ev.t)+'.',k?['Deshacer',async()=>{if(await registrar('anula',{ref:ev.id})){if(!hoja.hidden&&INC.has(ref))hojaIncidente(ref);avisar(k==='apoyo'?'Deshecho. Si ya avisaste por radio, avisá el cambio.':'Deshecho.')}}]:null)}
-  else if(d.h==='cerrar'){insistio=false;if(borrador){borrador=null;guardarBorrador()}cerrar()}
-  else if(d.h==='ubicar')ubicar()
+    delete NOTAS[ref];if(k==='resuelta'){const habia=elegido;elegido=cercano=null;olvidar(x=>x==='inc:'+ref||x==='foco:'+ref);mostrarUltimo();if(habia&&!RUTA.length)encuadrar()}else{hojaIncidente(ref);hoja.querySelector('.cuerpo').scrollTop=0}
+    avisar(k==='apoyo'?'Pedido de apoyo guardado. Avisá también por radio.':(k?{camino:'En camino',curso:'En el lugar',resuelta:'Resuelto',noapoyo:'Sin pedido de apoyo'}[k]:'Nota guardada')+', '+hora(ev.t)+'.',k?['Deshacer',async()=>{if(await registrar('anula',{ref:ev.id})){if(!hoja.hidden)mostrarUltimo();avisar(k==='apoyo'?'Deshecho. Si ya avisaste por radio, avisá el cambio.':'Deshecho.')}}]:null)}
+  else if(d.h==='cerrar'||d.h==='atras')volver();
+  else if(d.h==='descartar')descartar();
+  else if(d.h==='ubicar')ubicar(true);
   else if(d.h==='guardar')guardarIncidente(b);
-  else if(d.h==='ver'){const id=b.parentNode.dataset.ref;cerrar();elegir(id)}
+  else if(d.h==='ver')elegir(b.parentNode.dataset.ref);
   else if(d.h==='entrar'){const n=$('s-nombre').value.trim();if(!n){avisar('Escribí tu nombre.');$('s-nombre').focus();return}
     for(const[k,t]of[['s-equipo','Elegí tu equipo.'],['s-area','Elegí tu zona.']])if(!$(k).value){avisar(t);$(k).focus();return}
     const s={nombre:n,equipo:$('s-equipo').value,area:$('s-area').value,propia:$('s-area').value,entrada:Date.now()};try{await poner('sesion',s)}catch(x){avisar(NO_GUARDO,null,true);return}
@@ -654,7 +690,7 @@ hoja.addEventListener('click',async e=>{
   else if(d.h==='borrar'){if(!d.arm){d.arm=1;b.textContent=pendientes()?'Tocá de nuevo: se pierden '+pendientes()+' sin enviar':'Tocá de nuevo para borrar';return}
     try{await tx('eventos','readwrite',s=>s.clear());await poner('cursor',undefined);await poner('avisado',undefined);await poner('sesion',undefined);await poner('borrador',undefined);location.reload()}catch(x){avisar('No se pudieron borrar.',null,true)}}
 });
-addEventListener('keydown',e=>{if(e.key==='Escape')hoja.querySelector('[data-h=cerrar]')&&!hoja.hidden&&hoja.querySelector('[data-h=cerrar]').click()});
+addEventListener('keydown',e=>{if(e.key==='Escape')volver()});
 /* un punto cualquiera dentro de la zona, para la ubicación inventada */
 function puntoAdentro(){const p=POLIS[0],xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0,R=[];
   for(let i=1;i<10;i++)for(let j=1;j<10;j++){const q=[x0+w*i/10,y0+h*j/10];if(dentro(...q,p))R.push(q)}return R[Math.floor(R.length/2)]}
@@ -683,7 +719,7 @@ async function prepararOffline(){
 /* alta: recién completó sus datos; ahí la ubicación la pide pedirGPS */
 function entrar(alta){derivar();armarArea();tocado=false;encuadrar();pintar();pintarYo();if(!ejemplo&&!alta)arrancarGPS();sincronizar();
   navigator.storage?.persist?.().then(p=>persiste=p,()=>{})}
-function recuperar(){if(borrador&&!borrador.tipo&&!borrador.lugar)borrador=null;if(borrador){borrador.tipo?hojaForm():hojaTipos();avisar('Recuperamos el incidente que estabas cargando.')}}
+function recuperar(){if(borrador&&!borrador.tipo&&!borrador.lugar)borrador=null;if(borrador){RUTA=[{k:'ubicar',ver:()=>ubicar()}];if(borrador.tipo){RUTA.push({k:'tipos',ver:hojaTipos});hojaForm()}else hojaTipos();avisar('Recuperamos el incidente que estabas cargando.')}}
 (async()=>{
   cargarBase();if('serviceWorker'in navigator)prepararOffline();else offline=false;
   try{db=await abrirDB();EV=await tx('eventos','readonly',s=>s.getAll());
@@ -702,7 +738,7 @@ function recuperar(){if(borrador&&!borrador.tipo&&!borrador.lugar)borrador=null;
   if(!sesion){hojaIngreso();return}
   try{if(sessionStorage.getItem('campo-gps')){sessionStorage.removeItem('campo-gps');insistio=repite=true}}catch(e){}
   entrar();recuperar();
-})();
+})().finally(()=>ATRAS.usar({nivel:()=>duda==='telefono'?0:RUTA.length+(duda?1:0),volver:()=>volver(true)}));
 </script>
 </body>
 </html>
