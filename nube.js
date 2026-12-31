@@ -37,14 +37,15 @@ const NUBE=(()=>{
     if(r.ok)return Date.parse((await r.json()).writeResults[0].transformResults[0].timestampValue);
     const g=await pedir(name);if(g.ok)return Date.parse((await g.json()).fields.recibido.timestampValue);
     const x=new Error('rechazado '+r.status);x.rechazado=r.status===400||r.status===403;throw x}
+  /* "hora" es la del servidor, para no depender del reloj del teléfono */
   /* trae lo nuevo desde "cursor". Si lo último es muy reciente, vuelve a mirar 5 segundos antes por si algo se cruzó */
-  async function traer(cursor){const eventos=[];
+  async function traer(cursor){const eventos=[];let hora=null;
     for(let desde=cursor&&Date.now()-Date.parse(cursor)<60000?new Date(Date.parse(cursor)-5000).toISOString():cursor;;){
       const q={from:[{collectionId:'eventos'}],orderBy:[{field:{fieldPath:'recibido'}}],limit:300};
       if(desde)q.where={fieldFilter:{field:{fieldPath:'recibido'},op:'GREATER_THAN',value:{timestampValue:desde}}};
       const r=await pedir(DOCS+'/pruebas/general:runQuery',{structuredQuery:q});if(!r.ok)throw new Error('lectura '+r.status);
-      const ds=(await r.json()).filter(x=>x.document).map(x=>leerDoc(x.document));for(const d of ds){if(d.e)eventos.push(d.e);if(d.r)desde=cursor=d.r}
-      if(ds.length<300)return{eventos,cursor}}}
+      const js=await r.json();hora=Date.parse(js[js.length-1]?.readTime)||hora;const ds=js.filter(x=>x.document).map(x=>leerDoc(x.document));for(const d of ds){if(d.e)eventos.push(d.e);if(d.r)desde=cursor=d.r}
+      if(ds.length<300)return{eventos,cursor,hora}}}
   /* ---------- cómo va un incidente: el mismo cálculo en el teléfono y en el COE ----------
      El estado lo pone el equipo en el campo. El que reporta ya está en el lugar. El COE solo suma equipos y ve.
      i.eqs: cada equipo con su propio estado (asignada, camino, curso, resuelta). i.apoyo: pedido de apoyo sin atender.
