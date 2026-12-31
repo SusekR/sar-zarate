@@ -92,6 +92,8 @@ canvas{display:block;width:100%;height:100%}
 .arriba{position:absolute;left:50%;top:10px;transform:translateX(-50%);z-index:3;display:grid;gap:8px;justify-items:center;width:max-content;max-width:calc(100% - 20px);pointer-events:none}
 .arriba>div{pointer-events:auto;display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;border-radius:10px;padding:6px 8px 6px 14px;min-height:44px;font-size:15px;font-weight:600;line-height:1.25}
 .arriba button{flex:none;min-height:38px;border:2px solid currentColor;border-radius:8px;background:none;padding:2px 12px;font-weight:700;font-size:15px}
+/* el nombre de lo marcado es el botón para volver a su ficha o a la búsqueda */
+.arriba #foco{padding-left:6px}.arriba #foco-v{flex:0 1 auto;min-width:0;display:flex;align-items:center;gap:8px;border:0;padding:2px 6px;text-align:left;line-height:1.2;color:inherit;opacity:1}.arriba #foco-v svg{flex:none;width:20px;height:20px}.arriba #foco-v:disabled{cursor:default}.arriba #foco-v:disabled svg{display:none}
 #carga{padding-right:14px;background:var(--panel);color:var(--accent);box-shadow:var(--reposo);min-height:38px}#carga::before{content:"";width:16px;height:16px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:g 1s linear infinite}
 @keyframes g{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){#carga::before{animation-duration:4s}}
 @media (min-width:821px) and (min-height:541px){.arriba{top:74px}}
@@ -117,14 +119,14 @@ canvas{display:block;width:100%;height:100%}
   <div class="mapa" id="mapa">
     <canvas id="lienzo" role="img" aria-label="Mapa de Zárate y Lima. Los lugares también se encuentran con el botón Buscar."></canvas>
     <button type="button" id="refs" title="Abrir las capas" hidden></button>
-    <div class="arriba"><div id="foco" hidden><span id="foco-t"></span><button type="button" id="foco-x">Ver todo</button></div><div id="medida" role="status" hidden><span id="medida-t"></span><button type="button" id="medida-b">Borrar</button></div><div id="aviso" role="status" hidden><span id="aviso-t"></span><button type="button" id="aviso-x">Cerrar</button></div><div id="carga" role="status" hidden>Cargando…</div></div>
+    <div class="arriba"><div id="foco" hidden><button type="button" id="foco-v"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 5.500L4.500 12l6.500 6.500"/></svg><span id="foco-t"></span></button><button type="button" id="foco-x">Ver todo</button></div><div id="medida" role="status" hidden><span id="medida-t"></span><button type="button" id="medida-b">Borrar</button></div><div id="aviso" role="status" hidden><span id="aviso-t"></span><button type="button" id="aviso-x">Cerrar</button></div><div id="carga" role="status" hidden>Cargando…</div></div>
     <div class="info"><div class="escala" id="escala"></div><div class="attr" id="attr"></div></div>
     <div class="zoom"><button type="button" id="z-gps" aria-label="Mostrar mi ubicación" title="Mi ubicación" aria-pressed="false"></button><button type="button" id="z-medir" aria-label="Medir distancias" title="Medir" aria-pressed="false"></button><button type="button" id="z-mas" aria-label="Acercar">+</button><button type="button" id="z-menos" aria-label="Alejar">−</button><button type="button" id="z-todo">Todo</button></div>
   </div>
   <nav id="menu" aria-label="Qué ver"></nav>
-  <main class="panel" id="panel" hidden><div class="p-cab"><button type="button" id="p-volver" aria-label="Volver a la lista" hidden>←</button><h2 id="p-tit" tabindex="-1"></h2><button type="button" id="p-x" aria-label="Cerrar">✕</button></div><div id="cuerpo"></div></main>
+  <main class="panel" id="panel" hidden><div class="p-cab"><button type="button" id="p-volver" aria-label="Atrás" hidden>←</button><h2 id="p-tit" tabindex="-1"></h2><button type="button" id="p-x" aria-label="Cerrar">✕</button></div><div id="cuerpo"></div></main>
 </div>
-<script src="../menu.js?v=1"></script>
+<script src="../menu.js?v=2"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), R=6378137, cont=$('mapa'), cv=$('lienzo'), ctx=cv.getContext('2d');
@@ -265,8 +267,8 @@ cv.addEventListener('pointermove',e=>{if(!dedos.has(e.pointerId))return;const r=
   else if(dedos.size===2){const o=dedos.get([...dedos.keys()].find(k=>k!==e.pointerId)),a=Math.hypot(v[0]-o[0],v[1]-o[1]),b=Math.hypot(n[0]-o[0],n[1]-o[1]),mx=(n[0]-v[0])/2,my=(n[1]-v[1])/2;dedos.set(e.pointerId,n);vista.cx-=mx*vista.s;vista.cy+=my*vista.s;if(a>0)zoomEn((n[0]+o[0])/2,(n[1]+o[1])/2,b/a)}});
 cv.addEventListener('pointerup',e=>{if(!dedos.delete(e.pointerId)||dedos.size)return;const g=gesto;gesto=null;if(g&&!g.m&&Date.now()-g.t<600){const r=cont.getBoundingClientRect();tocar(e.clientX-r.left,e.clientY-r.top)}});
 cv.addEventListener('pointercancel',e=>{dedos.delete(e.pointerId);gesto=null});
-$('z-mas').onclick=()=>zoomEn(W/2,H/2,1.6);$('z-menos').onclick=()=>zoomEn(W/2,H/2,1/1.6);$('z-todo').onclick=()=>{if(!D)return;resaltado=null;quitarFoco();inicio()};
-const quitarFoco=()=>{foco=null;$('foco').hidden=true;dibujarYa()};$('foco-x').onclick=quitarFoco;
+$('z-mas').onclick=()=>zoomEn(W/2,H/2,1.6);$('z-menos').onclick=()=>zoomEn(W/2,H/2,1/1.6);$('z-todo').onclick=()=>{if(!D)return;soltarFoco();inicio()};
+const quitarFoco=()=>{foco=resaltado=null;verCartel();dibujarYa()}, soltarFoco=()=>{quitarFoco();if(!abierto)RUTA=[];ATRAS.ver()};$('foco-x').onclick=soltarFoco;
 
 /* ---------- qué hay en el lugar tocado ---------- */
 function pixeles(g){const c=document.createElement('canvas');c.width=g.naturalWidth;c.height=g.naturalHeight;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(g,0,0);return x.getImageData(0,0,c.width,c.height)}
@@ -278,7 +280,7 @@ const valor=(k,v)=>typeof v==='number'&&k!=='Id INA'?String(v).replace('.',','):
 const tabla=p=>`<table class="ln">${Object.entries(p).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(valor(k,v))}</td></tr>`).join('')}</table>`;
 function tocar(px,py){
   if(!D)return;if(midiendo){medidos.push(aMundo(px,py));pintarMedida();return dibujarYa()}
-  const[wx,wy]=aMundo(px,py),z=nivel(),h=[];lugar=[wx,wy];mundo();
+  if(abierto!=='lugar')guardarPaso();const[wx,wy]=aMundo(px,py),z=nivel(),h=[];lugar=[wx,wy];mundo();
   for(const c of[...D.capas].reverse()){if(!seVe(c,z))continue;const e=c.estilo;for(const f of c.features){if(h.length>24)break;
     if(f.t==='P'){const[x,y]=aPant(f.x,f.y);if(Math.hypot(x-px,y-py)<=(e.size||5)+10)h.push([c,f])}
     else{const m=12*vista.s;if(wx<f.bb[0]-m||wx>f.bb[2]+m||wy<f.bb[1]-m||wy>f.bb[3]+m)continue;
@@ -307,16 +309,33 @@ function lugarHTML({x,y,h}){const[lo,la]=aLonLat(x,y);let r='';
 const MENU={capas:['Capas','<path d="M12 3l9 5-9 5-9-5zM3 12.500l9 5 9-5M3 17l9 5 9-5"/>'],buscar:['Buscar','<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>'],barrios:['Barrios','<path d="M3 11.500l9-8 9 8M6 10v10h12V10"/>'],info:['Información','<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.500v.01"/>']};
 let abierto=null, dato=null, veces=0;const ABIERTOS=new Set;
 $('menu').innerHTML=Object.entries(MENU).map(([k,m])=>`<button type="button" data-m="${k}" aria-pressed="false">${ic(m[1])}${m[0]}</button>`).join('');
-$('menu').onclick=e=>{const k=e.target.closest('button')?.dataset.m;if(!k||!D)return;if(abierto===k)return cerrar();lugar=null;abrir(k)};
-function abrir(k,d=null){abierto=k;dato=d;$('panel').hidden=false;$('app').classList.add('con-panel');marcarMenu();pintarPanel();$('p-tit').focus({preventScroll:true})}
-function cerrar(){const k=abierto;abierto=dato=lugar=null;veces++;$('panel').hidden=true;$('app').classList.remove('con-panel');marcarMenu();dibujarYa();$('menu').querySelector(`[data-m="${k==='ficha'?'barrios':k}"]`)?.focus({preventScroll:true})}
+$('menu').onclick=e=>{const k=e.target.closest('button')?.dataset.m;if(!k||!D)return;if(abierto===k)return quitar();desdeMenu(k)};
+/* ---------- volver atrás ----------
+   RUTA guarda por dónde se pasó: tarjetas, búsquedas y lo marcado en el mapa. Volver muestra lo último guardado, como estaba.
+   Lo usan la flecha de la tarjeta, el cartel de lo marcado y el "atrás" del teléfono (ATRAS, en menu.js). */
+let RUTA=[], RESTO=null;
+const foto=()=>({k:abierto,d:dato,lugar,foco,resaltado,t:$('foco-t').textContent,q:$('q')?.value,y:$('cuerpo').scrollTop}), anterior=()=>RUTA[RUTA.length-1]?.k;
+function guardarPaso(){if(abierto||foco)RUTA=[...RUTA,foto()].slice(-8)}
+function volver(){
+  if(midiendo&&!abierto)return $('z-medir').click();
+  const f=RUTA.pop();if(!f)return abierto?cerrar():soltarFoco();
+  ({foco,resaltado}=f);$('foco-t').textContent=f.t;
+  if(f.k){lugar=f.lugar;RESTO=f;abrir(f.k,f.d);if(f.k==='ficha'&&f.d.path)verBarrio(f.d)}else cerrar();
+  dibujarYa()}
+/* la cruz de la tarjeta: la cierra y deja en el mapa lo que estaba marcado */
+function quitar(){if(RUTA.length&&!anterior())return volver();RUTA=[];cerrar()}
+function desdeMenu(k){if(abierto)RUTA=[];else guardarPaso();lugar=null;abrir(k)}
+function verCartel(){$('foco').hidden=!foco||chico()&&abierto==='ficha';const b=$('foco-v'),busca=anterior()==='buscar';b.disabled=!!abierto||!busca&&!foco?.id;b.setAttribute('aria-label',$('foco-t').textContent+(b.disabled?'':busca?'. Volver a la búsqueda':'. Volver a la ficha'))}
+$('foco-v').onclick=()=>{if(['buscar','ficha'].includes(anterior()))volver();else verFicha(foco)};
+function abrir(k,d=null){abierto=k;dato=d;$('panel').hidden=false;$('app').classList.add('con-panel');marcarMenu();verCartel();pintarPanel();$('p-tit').focus({preventScroll:true});ATRAS.ver()}
+function cerrar(){const k=abierto;abierto=dato=lugar=null;veces++;$('panel').hidden=true;$('app').classList.remove('con-panel');marcarMenu();verCartel();dibujarYa();ATRAS.ver();$('menu').querySelector(`[data-m="${k==='ficha'?'barrios':k}"]`)?.focus({preventScroll:true})}
 function marcarMenu(){for(const b of $('menu').children)b.setAttribute('aria-pressed',b.dataset.m===(abierto==='ficha'?'barrios':abierto))}
-$('p-x').onclick=cerrar;$('p-volver').onclick=()=>{quitarFoco();abrir('barrios')};
-addEventListener('keydown',e=>{if(e.key==='Escape'){if(abierto)cerrar();else if(midiendo)$('z-medir').click()}});
+$('p-x').onclick=quitar;$('p-volver').onclick=volver;
+addEventListener('keydown',e=>{if(e.key==='Escape'){if(abierto)quitar();else if(midiendo)$('z-medir').click()}});
 const TIT={capas:'Capas',buscar:'Buscar',barrios:'Barrios',info:'Información',lugar:'En este lugar'};
 const falloHTML='<p class="ojo">No se pudo cargar. Revisá la conexión.</p><button type="button" class="b ancho" data-reintentar>Reintentar</button>';
-async function pintarPanel(quieto){const c=$('cuerpo'),k=abierto,n=++veces,y=c.scrollTop;$('p-tit').textContent=k==='ficha'?dato.nombre:TIT[k];$('p-volver').hidden=k!=='ficha';
-  const poner=h=>{if(n===veces){c.innerHTML=h;c.scrollTop=quieto?y:0}},esperar=()=>poner('<p class="txt">Cargando…</p>');
+async function pintarPanel(quieto){const c=$('cuerpo'),k=abierto,n=++veces,y=c.scrollTop,f=RESTO;RESTO=null;$('p-tit').textContent=k==='ficha'?dato.nombre:TIT[k];$('p-volver').hidden=!anterior();
+  const poner=h=>{if(n===veces){c.innerHTML=h;c.scrollTop=quieto?y:f?f.y:0}},esperar=()=>poner('<p class="txt">Cargando…</p>');
   try{
     if(k==='capas')return poner(capasHTML());
     if(k==='ficha')return poner(fichaHTML(dato));
@@ -324,14 +343,14 @@ async function pintarPanel(quieto){const c=$('cuerpo'),k=abierto,n=++veces,y=c.s
     if(k==='info'){esperar();return poner('<div class="ant">'+await pedir('antecedentes.html','text')+'</div>')}
     esperar();await(k==='barrios'?cargarBarrios():cargarBuscador());if(n!==veces)return;
     poner(k==='barrios'?'<input class="buscar" id="q" type="search" placeholder="Nombre del barrio" aria-label="Buscar un barrio" autocomplete="off"><p class="txt">El color indica cuánto terreno muy bajo tiene: menos de 1 m sobre el arroyo o canal más cercano.</p><div id="res"></div>':'<input class="buscar" id="q" type="search" placeholder="Calle, barrio o lugar" aria-label="Buscar una calle, un barrio o un lugar" autocomplete="off"><div id="res"></div>');
-    $('q').oninput=k==='barrios'?listaBarrios:listaBuscar;$('q').oninput();if(k==='buscar'||matchMedia('(hover:hover) and (pointer:fine)').matches)$('q').focus({preventScroll:true})
+    $('q').oninput=k==='barrios'?listaBarrios:listaBuscar;if(f)$('q').value=f.q||'';$('q').oninput();if(f)return void(c.scrollTop=f.y);if(k==='buscar'||matchMedia('(hover:hover) and (pointer:fine)').matches)$('q').focus({preventScroll:true})
   }catch(e){poner(falloHTML)}}
 $('cuerpo').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if('altura'in d){b.disabled=true;b.textContent='Cargando altura…';leerAltura().then(()=>{b.disabled=false})}
   else if('reintentar'in d)pintarPanel();
   else if(d.barrio)verFicha(BARRIOS.find(x=>x.id===d.barrio));
   else if(d.ir)irA(BUSCAR[d.ir]);
-  else if('ver'in d){const x=dato;if(chico())cerrar();verBarrio(x)}
+  else if('ver'in d){const x=dato;if(chico()){guardarPaso();cerrar()}verBarrio(x)}
   else if('limpiar'in d){for(const s of SECCIONES)if(!s.base&&hayEn(s))prenderSec(s,false);$('p-tit').focus({preventScroll:true})}
   else if(d.abre){const i=+d.abre;ABIERTOS[ABIERTOS.has(i)?'delete':'add'](i);pintarPanel(true);$('cuerpo').querySelector(`[data-abre="${i}"]`)?.focus({preventScroll:true})}});
 
@@ -350,7 +369,7 @@ function pintarTemas(){const n=$('temas');if(!n.children.length)n.innerHTML=SECC
   const l=SECCIONES.filter(s=>!s.base).flatMap(deSec).filter(o=>o.visible),r=$('refs');r.hidden=false;
   r.innerHTML=l.length?(hayEn(SECCIONES.find(s=>s.abre))?'<span><b class="fecha">Mayo 2025, no hoy</b></span>':'')+l.slice(0,5).map(o=>`<span>${esImagen(o)?muestra(o).replace('style="',`style="opacity:${Math.min(1,o.opacidad+.15)};`):muestra(o)}<b>${esc((CORTO[o.id]||corto(o)).replace(/ en 2025$/,''))}</b></span>`).join('')+(l.length>5?`<span class="pista">y ${l.length-5} más en Capas</span>`:''):'<span class="pista">Elegí arriba qué querés ver</span>'}
 $('temas').onclick=e=>{const b=e.target.closest('button');if(!b||!D)return;const s=SECCIONES[b.dataset.s];prenderSec(s,!hayEn(s))};
-$('refs').onclick=()=>{if(D&&abierto!=='capas'){lugar=null;abrir('capas')}};
+$('refs').onclick=()=>{if(D&&abierto!=='capas')desdeMenu('capas')};
 function muestra(o){const e=o.estilo||{},s=t=>`<i class="muestra" style="flex:none;${t}"></i>`;
   if(esImagen(o))return s('background:'+(o.leyenda?.length?o.leyenda.length>1?`linear-gradient(90deg,${o.leyenda.map(l=>l[1])})`:o.leyenda[0][1]:'linear-gradient(135deg,#cdd6e1,#7f8da1)'));
   if(o.leyenda)return s(`background:linear-gradient(90deg,${o.leyenda.map(l=>l[1])})`);
@@ -373,10 +392,9 @@ function listaBuscar(){const q=llano($('q').value);if(!q){$('res').innerHTML='<p
   const r=[];BUSCAR.forEach((b,i)=>{const p=(' '+b.q).indexOf(' '+q);if(p>=0)r.push([b.q===q?0:p?2:1,i,b])});r.sort((a,b)=>a[0]-b[0]||a[2][0].localeCompare(b[2][0],'es',{numeric:true}));
   $('res').innerHTML=r.slice(0,40).map(([,i,b])=>`<button type="button" class="fila" data-ir="${i}"><span><b>${esc(b[0])}</b><small>${esc(b[1][0].toUpperCase()+b[1].slice(1))}</small></span></button>`).join('')+(r.length>40?`<p class="txt">Hay ${r.length-40} más. Escribí más letras.</p>`:'')||'<p class="txt">No lo encuentro. Probá con otra parte del nombre.</p>'}
 async function irA(b){if(b[4]){try{await cargarBarrios()}catch(e){return avisar('No se pudo cargar el barrio. Revisá la conexión.')}return verFicha(BARRIOS.find(x=>x.id===b[4]))}
-  const c=capa(b[2]);prender(c,true);pintarTemas();cerrar();quitarFoco();const bb=[b[3][0]-OX,b[3][1]-OY,b[3][2]-OX,b[3][3]-OY];resaltado=null;encuadrar(bb,3);
+  const c=capa(b[2]);prender(c,true);pintarTemas();guardarPaso();cerrar();quitarFoco();const yo=foco={},bb=[b[3][0]-OX,b[3][1]-OY,b[3][2]-OX,b[3][3]-OY];$('foco-t').textContent=b[0];verCartel();encuadrar(bb,3);
   try{if(!c.lista){c.pide=1;const j=await pedir(c.id+'.json');if(!c.lista){c.features=j.map(preparar);c.lista=true}}}catch(e){c.pide=0;return falla(c)}
-  const cerca=f=>Math.abs(f.bb[0]-bb[0])<2&&Math.abs(f.bb[1]-bb[1])<2;resaltado=c.features.filter(f=>c.tipo==='P'||c.id==='acet_zonas'?cerca(f):(f.p.Nombre||f.p.Ruta)===b[0]);
-  $('foco-t').textContent=b[0];$('foco').hidden=false;foco={};dibujarYa()}
+  if(foco!==yo)return;const cerca=f=>Math.abs(f.bb[0]-bb[0])<2&&Math.abs(f.bb[1]-bb[1])<2;resaltado=c.features.filter(f=>c.tipo==='P'||c.id==='acet_zonas'?cerca(f):(f.p.Nombre||f.p.Ruta)===b[0]);dibujarYa()}
 
 /* ---------- barrios ---------- */
 async function cargarBarrios(){if(BARRIOS)return;const l=await pedir('barrios.json');if(BARRIOS)return;for(const b of l){if(!b.geom)continue;const p=new Path2D();let bb=[1/0,1/0,-1/0,-1/0];for(const r of b.geom){for(let i=0;i<r.length;i+=2){const x=r[i]-OX,y=r[i+1]-OY;i?p.lineTo(x,y):p.moveTo(x,y);bb=[Math.min(bb[0],x),Math.min(bb[1],y),Math.max(bb[2],x),Math.max(bb[3],y)]}p.closePath()}b.path=p;b.bb=bb}BARRIOS=l}
@@ -384,8 +402,8 @@ const colorBajo=p=>p>=50?'#b71c1c':p>=25?'#b84300':p>=10?'#8a5a00':'#3f7a24';
 function listaBarrios(){const q=llano($('q').value);let h='';for(const l of['Zárate','Lima']){const b=BARRIOS.filter(b=>b.localidad===l&&llano(b.nombre).includes(q)).sort((a,b)=>l==='Zárate'?a.codigo-b.codigo:a.nombre.localeCompare(b.nombre,'es'));if(!b.length)continue;
   h+=`<h3>${l} (${b.length})</h3>`+b.map(b=>{const p=b.terreno?.pct_menos1;return`<button type="button" class="fila" data-barrio="${esc(b.id)}"><span><b>${esc(b.nombre)}</b>${l==='Zárate'&&b.codigo!=null?`<small>N.º ${esc(b.codigo)} del plano</small>`:''}</span>${b.sin_ubicar?'<span class="marca" style="background:var(--muted)">Sin ubicar</span>':p!=null?`<span class="marca" style="background:${colorBajo(p)}">${num(p,p%1?1:0)} % muy bajo</span>`:''}</button>`}).join('')}
   $('res').innerHTML=h||'<p class="txt">No lo encuentro. Probá con otra parte del nombre.</p>'}
-function verFicha(b){lugar=null;abrir('ficha',b);if(b.path)verBarrio(b)}
-function verBarrio(b){foco=b;resaltado=null;$('foco-t').textContent=b.nombre;$('foco').hidden=chico()&&!!abierto;encuadrar(b.bb,1.2)}
+function verFicha(b){guardarPaso();lugar=null;abrir('ficha',b);if(b.path)verBarrio(b)}
+function verBarrio(b){foco=b;resaltado=null;$('foco-t').textContent=b.nombre;verCartel();encuadrar(b.bb,1.2)}
 const uno=v=>v==null?'sin dato':String(v).replace('.',',');
 const filas=(l,q)=>(l||[]).map(([n,d])=>`<tr><td>${q?`<b style="color:var(--ink)">${q}</b> `:''}${esc(n&&!['None','nan'].includes(n)?n:q?'':'Sin nombre')}</td><td>${fmtD(d)}</td></tr>`).join('');
 function fichaHTML(b){let h=`<p class="txt">Barrio de ${esc(b.localidad)}${b.codigo!=null&&b.localidad==='Zárate'?` · N.º ${esc(b.codigo)} del plano municipal`:''}</p>`;if(b.sin_ubicar)return h+`<p class="nota">${esc(b.nota)}</p>`;const t=b.terreno||{};
@@ -409,10 +427,11 @@ $('z-gps').onclick=()=>{const b=$('z-gps');if(gpsId!==null){navigator.geolocatio
 /* ---------- medir ---------- */
 function pintarMedida(){let d=0;for(let i=1;i<medidos.length;i++){const[a,b]=[medidos[i-1],medidos[i]];d+=Math.hypot(b[0]-a[0],b[1]-a[1])*Math.cos(aLonLat(0,(a[1]+b[1])/2)[1]*Math.PI/180)}
   $('medida').hidden=!midiendo;$('medida-b').hidden=!medidos.length;$('medida-t').textContent=medidos.length<2?(medidos.length?'Tocá el siguiente punto':'Tocá el mapa para medir'):`Distancia: ${fmtD(d)}, en línea recta por tramos`}
-$('z-medir').onclick=()=>{midiendo=!midiendo;medidos=[];$('z-medir').setAttribute('aria-pressed',midiendo);if(midiendo&&abierto)cerrar();pintarMedida();dibujarYa()};
+$('z-medir').onclick=()=>{midiendo=!midiendo;medidos=[];$('z-medir').setAttribute('aria-pressed',midiendo);if(midiendo&&abierto){RUTA=[];cerrar()}pintarMedida();dibujarYa();ATRAS.ver()};
 $('medida-b').onclick=()=>{medidos=[];pintarMedida();dibujarYa()};
 
 /* ---------- arranque ---------- */
+ATRAS.usar({nivel:()=>RUTA.length+(abierto||foco?1:0)+(midiendo?1:0),volver});
 $('attr').textContent='Información reunida por el SAR, por validar · © colaboradores de OpenStreetMap · IGN · INA · Copernicus';
 new ResizeObserver(medir).observe(cont);document.fonts?.ready.then(dibujarYa);
 pedir('indice.json').then(d=>{OX=(d.inicio[0]+d.inicio[2])/2;OY=(d.inicio[1]+d.inicio[3])/2;const caja=b=>[b[0]-OX,b[1]-OY,b[2]-OX,b[3]-OY];
