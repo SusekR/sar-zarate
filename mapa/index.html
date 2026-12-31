@@ -202,8 +202,10 @@ const limite=s=>Math.min(Math.max(s,.25),200);
 /* parte del mapa que no tapa la tarjeta */
 function libre(){const p=$('panel');if(p.hidden)return[0,0,W,H];const a=p.getBoundingClientRect(),m=cont.getBoundingClientRect();return chico()?[0,0,W,Math.max(120,a.top-m.top)]:[a.right-m.left,0,W,H]}
 function encuadrar(bb,min=1){const[a,b,c,d]=libre();vista.s=limite(Math.max(min,(bb[2]-bb[0])/((c-a)*.82),(bb[3]-bb[1])/((d-b)*.78)));vista.cx=(bb[0]+bb[2])/2-((a+c)/2-W/2)*vista.s;vista.cy=(bb[1]+bb[3])/2+((b+d)/2-H/2)*vista.s;dibujarYa()}
-function inicio(){const[a,b,c,d]=D.inicio;/* en el teléfono parado entra Zárate de lado a lado; en la computadora, lo mismo que el original */
-  vista.s=W<H?(d-b)/H*1.05:Math.max((c-a)/W,(d-b)/H)*1.05;vista.cx=(a+c)/2-OX;vista.cy=(b+d)/2-OY;dibujarYa()}
+/* al abrir y con "Todo" entran las diez zonas de mayo 2025. En el teléfono parado quedan entre las referencias y los botones */
+const ZONAS_2025=[-6575285,-4048853,-6568228,-4038883];
+function inicio(){const[a,b,c,d]=ZONAS_2025,r=$('refs'),x=W<H?W-66:W,y=W<H&&!r.hidden?r.offsetTop+r.offsetHeight:0,h=H-y-(W<H?34:0);
+  vista.s=limite(Math.max((c-a)/x,(d-b)/h)*1.06);vista.cx=(a+c)/2-OX+(W-x)/2*vista.s;vista.cy=(b+d)/2-OY-(H/2-y-h/2)*vista.s;dibujarYa()}
 function zoomEn(x,y,f){const a=aMundo(x,y);vista.s=limite(vista.s/f);const b=aMundo(x,y);vista.cx+=a[0]-b[0];vista.cy+=a[1]-b[1];dibujarYa()}
 function medir(){const w=cont.clientWidth,h=cont.clientHeight;if(!w||!h)return;const antes=W;dpr=Math.min(devicePixelRatio||1,3);W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);if(!antes&&D)inicio();else dibujarYa()}
 
@@ -345,7 +347,7 @@ function pintarTemas(){const n=$('temas');if(!n.children.length)n.innerHTML=SECC
   for(const b of n.children)b.setAttribute('aria-pressed',hayEn(SECCIONES[b.dataset.s]));
   /* referencias: qué es cada color de lo que está prendido. La base no hace falta explicarla */
   const l=SECCIONES.filter(s=>!s.base).flatMap(deSec).filter(o=>o.visible),r=$('refs');r.hidden=false;
-  r.innerHTML=l.length?(hayEn(SECCIONES.find(s=>s.abre))?'<span><b class="fecha">Mayo 2025, no hoy</b></span>':'')+l.slice(0,5).map(o=>`<span>${esImagen(o)?muestra(o).replace('style="',`style="opacity:${Math.min(1,o.opacidad+.15)};`):muestra(o)}<b>${esc(CORTO[o.id]||corto(o))}</b></span>`).join('')+(l.length>5?`<span class="pista">y ${l.length-5} más en Capas</span>`:''):'<span class="pista">Elegí arriba qué querés ver</span>'}
+  r.innerHTML=l.length?(hayEn(SECCIONES.find(s=>s.abre))?'<span><b class="fecha">Mayo 2025, no hoy</b></span>':'')+l.slice(0,5).map(o=>`<span>${esImagen(o)?muestra(o).replace('style="',`style="opacity:${Math.min(1,o.opacidad+.15)};`):muestra(o)}<b>${esc((CORTO[o.id]||corto(o)).replace(/ en 2025$/,''))}</b></span>`).join('')+(l.length>5?`<span class="pista">y ${l.length-5} más en Capas</span>`:''):'<span class="pista">Elegí arriba qué querés ver</span>'}
 $('temas').onclick=e=>{const b=e.target.closest('button');if(!b||!D)return;const s=SECCIONES[b.dataset.s];prenderSec(s,!hayEn(s))};
 $('refs').onclick=()=>{if(D&&abierto!=='capas'){lugar=null;abrir('capas')}};
 function muestra(o){const e=o.estilo||{},s=t=>`<i class="muestra" style="flex:none;${t}"></i>`;
