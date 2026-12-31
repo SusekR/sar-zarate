@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Páginas del SAR</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="../campo/icono-180.png">
+<style>
+/* Portal para el comandante: una tarjeta por página, para abrirla o copiar su enlace.
+   Colores, letra y logo de la app (../index.html). No se enlaza desde la entrada: es para quien reparte los enlaces, no para los equipos. */
+@font-face{font-family:Inter;src:url(../coe/inter.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--bg:#eef2f7;--panel:#fff;--ink:#0f1b2d;--muted:#48566a;--line:#cdd6e1;--accent:#002886;--ok:#1f7a4d;
+  --reposo:0 1px 2px rgba(0,30,90,.08),0 4px 14px -6px rgba(0,30,90,.22)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:400 17px/1.35 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--panel);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;justify-content:center;gap:14px}
+header img{display:block;width:auto;height:46px}
+h1{font-size:22px;line-height:1.15;margin:0;color:var(--accent)}
+main{max-width:1160px;margin:0 auto;padding:16px 14px 8px;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+article{display:flex;flex-direction:column;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--reposo);overflow:hidden}
+h2{display:flex;align-items:center;gap:10px;min-height:52px;margin:0;padding:8px 14px;background:var(--c);color:#fff;font-size:21px;line-height:1.15}
+h2 svg{flex:none;width:28px;height:28px}
+h2 small{flex:none;margin-left:auto;padding:4px 9px;border-radius:99px;background:#fff;color:var(--ink);font-size:13px;font-weight:600}
+.que{display:flex;gap:14px;flex:1;padding:14px 14px 0}
+.que img{flex:none;width:132px;height:99px;border:1px solid var(--line);border-radius:8px}
+.que p{margin:0}
+.hacer{display:grid;grid-template-columns:2fr 3fr;gap:10px;padding:14px}
+.hacer>*{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:6px 8px;border:2px solid var(--c);border-radius:12px;font:inherit;font-size:18px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer}
+.hacer a{background:var(--c);color:#fff}
+.hacer button{background:#fff;color:var(--c)}
+.hacer button.si{background:var(--ok);border-color:var(--ok);color:#fff}
+.hacer svg{flex:none;width:22px;height:22px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.mano{padding:0 14px 14px;font-size:16px}
+.mano input{display:block;width:100%;min-height:48px;margin-top:6px;padding:8px 10px;border:1px solid var(--c);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:16px}
+footer{padding:4px 16px calc(18px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--muted)}
+.oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media (max-width:350px){.que img{width:104px;height:78px}.hacer>*{font-size:16px}}
+</style>
+</head>
+<body>
+<header><img src="../coe/logo-sar.png" alt="SAR, Cuerpo Argentino de Rescate"><h1>Páginas del SAR</h1></header>
+<main id="paginas"></main>
+<footer>Mapas © colaboradores de OpenStreetMap</footer>
+<div id="dicho" class="oculto" role="status"></div>
+<script>
+'use strict';
+/* Para sumar una página: agregar una entrada acá y su imagen de 480×360 en esta carpeta. Nada más.
+   color: que se distinga de los otros y se lea con letra blanca. icono: trazos en un cuadro de 24×24. prueba: muestra "Versión de prueba".
+   La imagen no debe mostrar personas, incidentes reales ni alturas del río: queda fija y se vuelve vieja. Sin nombres de oficiales. */
+const PAGINAS=[
+  {nombre:'Monitor de El Niño',que:'Altura de los ríos en cada ciudad, alertas y pronóstico para Zárate.',url:'https://susekr.github.io/monitor-sar-argentina/',
+    imagen:'monitor.jpg',color:'#0a6b78',icono:'M2 7c3.3-3 6.7 3 10 0s6.7 3 10 0M2 12.5c3.3-3 6.7 3 10 0s6.7 3 10 0M2 18c3.3-3 6.7 3 10 0s6.7 3 10 0'},
+  {nombre:'Campo',que:'Para los equipos en la zona: marcar incidentes desde el teléfono.',url:'https://susekr.github.io/sar-zarate/campo/',prueba:true,
+    imagen:'campo.jpg',color:'#002886',icono:'M12 21.5s7-6.3 7-12a7 7 0 0 0-14 0c0 5.7 7 12 7 12zM12 6.5v6M9 9.5h6'},
+  {nombre:'COE',que:'Para quienes coordinan: ver todo y mandar equipos.',url:'https://susekr.github.io/sar-zarate/coe/',prueba:true,
+    imagen:'coe.jpg',color:'#7a3fa0',icono:'M3 4h18v12H3zM12 16v4M8 20h8M7 12V9M12 12V7M17 12v-2'},
+  {nombre:'Mapa Zárate–Lima',que:'Para consultar: zonas anegables, barrios y recursos.',url:'https://susekr.github.io/sar-zarate/mapa/',prueba:true,
+    imagen:'mapa.jpg',color:'#1f7a4d',icono:'M3 6l6-2.5 6 2.5 6-2.5v14.5L15 20.5 9 18l-6 2.5zM9 3.5V18M15 6v14.5'},
+  {nombre:'Operaciones SAR',que:'Teléfonos de emergencia, radios, ruta desde Capital y mapa con capas.',url:'https://zarate-sar-operaciones-lu7bea.santiagus2025.chatgpt.site/',
+    imagen:'operaciones.jpg',color:'#985500',icono:'M12 13v8M9.5 21h5M8.5 14.5a5 5 0 1 1 7 0M5.5 17.5a9.2 9.2 0 1 1 13 0M12 10.9h.01'}
+];
+const svg=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const COPIAR=svg('M9 9h11v11H9zM5 15H4V4h11v1')+'<span>Copiar enlace</span>', LISTO=svg('M4 12.5l5.5 5.5L20 7')+'<span>Copiado</span>';
+const dicho=document.getElementById('dicho');
+
+async function copiar(texto){
+  try{await navigator.clipboard.writeText(texto);return true}catch(e){}
+  /* navegadores viejos o que no dan permiso, como los que se abren adentro de otras apps */
+  const t=document.createElement('textarea');t.value=texto;t.readOnly=true;t.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';
+  const antes=document.activeElement;document.body.append(t);t.select();t.setSelectionRange(0,texto.length);
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  t.remove();antes?.focus({preventScroll:true});return ok;
+}
+for(const p of PAGINAS){
+  const a=document.createElement('article');a.style.setProperty('--c',p.color);
+  a.innerHTML=`<h2>${svg(p.icono)}<span></span>${p.prueba?'<small>Versión de prueba</small>':''}</h2><div class="que"><img width="480" height="360" alt=""><p></p></div><div class="hacer"><a>Abrir</a><button type="button">${COPIAR}</button></div>`;
+  const $=s=>a.querySelector(s),b=$('button'),abrir=$('a');let vuelve;
+  $('h2 span').textContent=p.nombre;$('p').textContent=p.que;$('img').src=p.imagen;
+  abrir.href=p.url;abrir.setAttribute('aria-label','Abrir '+p.nombre);b.setAttribute('aria-label','Copiar enlace de '+p.nombre);
+  b.onclick=async()=>{
+    $('.mano')?.remove();clearTimeout(vuelve);
+    if(await copiar(p.url)){
+      b.classList.add('si');b.innerHTML=LISTO;dicho.textContent='';requestAnimationFrame(()=>dicho.textContent='Copiado: enlace de '+p.nombre);
+      vuelve=setTimeout(()=>{b.classList.remove('si');b.innerHTML=COPIAR},2500);
+    }else{
+      const m=document.createElement('label');m.className='mano';m.textContent='Mantené apretado el enlace y elegí Copiar:';
+      const i=document.createElement('input');i.readOnly=true;i.value=p.url;m.append(i);a.append(m);i.focus();i.select();i.setSelectionRange(0,p.url.length);
+    }
+  };
+  document.getElementById('paginas').append(a);
+}
+</script>
+</body>
+</html>
