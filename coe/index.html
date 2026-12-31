@@ -162,7 +162,7 @@ body{font-size:17px}
 /* con una capa prendida, lo demás se atenúa; de lejos los lugares son puntos chicos y de cerca llevan letra */
 .con-capa #g-ref,.con-capa #g-fijo>:not(.paso){opacity:.4}
 /* los cruces de la vía se ven con Caminos o al acercar; de lejos, hospitales y centros van más chicos */
-.lejos:not(.con-caminos) .paso{display:none}.lejos #g-ref .mk>*{transform:scale(.78)}.lejos .junto circle{transform:scale(.55)}.con-capa #g-areas{opacity:.45}
+.lejos:not(.con-caminos) .paso{display:none}.lejos #g-ref .mk>*{transform:scale(.78)}.lejos .junto :is(circle,rect){transform:scale(.55)}.con-capa #g-areas{opacity:.45}
 .lejos .cerca,svg:not(.lejos) .punto{display:none}
 :root{--salud:#14639e;--segur:#4a5560;--bomb:#7d4a2a;--refu:#7a3fa0}
 :root[data-tema=oscuro]{--salud:#7cc0f2;--segur:#b7c2cb;--bomb:#e0b08c;--refu:#d3a4f0}
@@ -253,12 +253,12 @@ a.enl{display:flex;align-items:center;justify-content:center}.panel .txt{margin-
 #buscador{grid-row:3;grid-column:1;z-index:5;align-self:start;justify-self:end;margin:74px 10px 0;width:330px;max-width:calc(100% - 20px);max-height:min(520px,calc(100% - 90px));display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--panel);overflow:hidden;box-shadow:0 4px 18px rgba(0,0,0,.3)}
 #buscador[hidden],.buscando #nota{display:none}
 .b-cab{display:grid;grid-template-columns:minmax(0,1fr) 52px;flex:none}#b-texto{min-width:0;min-height:52px;border:0;background:none;padding:4px 14px;font-size:18px;color:var(--ink);outline-offset:-3px}#b-fuera{border:0;background:none;font-size:20px}
-.b-tabs{display:grid;grid-template-columns:1fr 1fr;flex:none;border-top:1px solid var(--line)}.b-tabs[hidden]{display:none}
+.b-tabs{display:grid;grid-template-columns:repeat(3,auto);flex:none;border-top:1px solid var(--line)}.b-tabs[hidden]{display:none}
 .b-tabs button{min-height:46px;border:0;border-bottom:3px solid transparent;background:none;font-weight:600;color:var(--muted)}.b-tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:currentColor}
 #b-lista{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--line)}
 #b-lista{position:relative}#b-lista .fila{display:flex;align-items:stretch;min-height:48px;border-top:1px solid var(--line)}#b-lista .fila:first-child,#b-lista h4+.fila{border-top:0}
 #b-lista .fila button{flex:1;min-width:0;border:0;background:none;padding:6px 14px 6px 0;text-align:left;font-weight:400;cursor:pointer}#b-lista .si button{font-weight:700}#b-lista .fila button:hover{text-decoration:underline}
-#b-lista h4{margin:0;padding:8px 14px 4px;font-size:14px;font-weight:600;color:var(--muted)}#b-lista h4:not(:first-child){border-top:1px solid var(--line)}.b-tabs svg{width:20px;height:20px;margin-right:7px;vertical-align:-4px;pointer-events:none}
+#b-lista h4{margin:0;padding:8px 14px 4px;font-size:14px;font-weight:600;color:var(--muted)}#b-lista h4:not(:first-child){border-top:1px solid var(--line)}.b-tabs button{white-space:nowrap;padding:1px 4px}.b-tabs svg{display:none}
 #b-lista input{flex:none;align-self:center;width:24px;height:24px;margin:0 12px 0 14px;cursor:pointer;accent-color:var(--refu)}#b-lista small{display:block;color:var(--muted)}#b-lista p{padding:10px 14px;color:var(--muted)}
 #b-nada{flex:none;min-height:48px;border:0;border-top:1px solid var(--line);background:none;font-weight:700}#b-nada[hidden]{display:none}
 :root{--barrio:#46565f}:root[data-tema=oscuro]{--barrio:#b9c6cd}
@@ -318,13 +318,13 @@ a.enl{display:flex;align-items:center;justify-content:center}.panel .txt{margin-
     <div class="zoom"><button type="button" id="z-mas" aria-label="Acercar">+</button><button type="button" id="z-menos" aria-label="Alejar">−</button><button type="button" id="z-todo">Todo</button></div>
   </div>
   <nav id="capas" aria-label="Qué ver en el mapa"></nav>
-  <div id="buscador" role="region" aria-label="Barrios y escuelas para mostrar en el mapa" hidden>
-    <div class="b-cab"><input id="b-texto" type="text" placeholder="Buscar por nombre" aria-label="Buscar un barrio o una escuela por nombre" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="b-fuera" aria-label="Cerrar la lista">✕</button></div>
-    <div class="b-tabs" id="b-tabs"><button type="button" data-t="b">Barrios</button><button type="button" data-t="e">Escuelas</button></div>
+  <div id="buscador" role="region" aria-label="Barrios, escuelas y centros comunitarios para mostrar en el mapa" hidden>
+    <div class="b-cab"><input id="b-texto" type="text" placeholder="Buscar por nombre" aria-label="Buscar un barrio, una escuela o un centro comunitario por nombre" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search"><button type="button" id="b-fuera" aria-label="Cerrar la lista">✕</button></div>
+    <div class="b-tabs" id="b-tabs"><button type="button" data-t="b">Barrios</button><button type="button" data-t="e">Escuelas</button><button type="button" data-t="c">Centros</button></div>
     <div id="b-lista"></div><button type="button" id="b-nada" hidden></button></div>
 </div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
-<script src="../nube.js?v=12"></script>
+<script src="../nube.js?v=13"></script>
 <script>
 'use strict';
 /* con ?ejemplo muestra datos inventados sin conectarse; sin eso, lo que mandan los teléfonos */
@@ -732,7 +732,7 @@ $('ens-txt').textContent='Incidentes inventados. Se reinicia al recargar.';docum
 }
 
 /* ---------- información a pedido ----------
-   El mapa manda: no hay panel ni listas. Dos botones prenden y apagan una capa por vez, el tercero abre una lista para tildar los barrios y las escuelas que se quieran ver. Al tocar algo aparece su nombre.
+   El mapa manda: no hay panel ni listas. Dos botones prenden y apagan una capa por vez, el tercero abre una lista para tildar los barrios, las escuelas y los centros comunitarios que se quieran ver. Al tocar algo aparece su nombre.
    Crédito: sin nombre, solo SAR (decisión de la persona dueña, 23/12/2026). */
 const COLOR={Hospital:'var(--salud)',Salita:'var(--salud)',Bomberos:'var(--bomb)',Prefectura:'var(--segur)','Policía y seguridad':'var(--segur)',Escuela:'var(--refu)','Centro comunitario':'var(--ok)'};
 const LETRA={Hospital:'H',Salita:'+',Bomberos:'B',Prefectura:'P','Policía y seguridad':'P',Escuela:'E','Centro comunitario':'C'};
@@ -740,7 +740,7 @@ const pt=(c,t)=>`<span><i style="--c:${c}"></i>${t}</span>`, ln=(c,t,k)=>`<span>
 const icono=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const CAPAS={ /* botón, ícono, referencia de colores */
 salud:['Ayuda','<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 7v10M7 12h10"/>',pt('var(--salud)','Salud')+pt('var(--segur)','Policía y Prefectura')+pt('var(--bomb)','Bomberos')],
-/* refugio (escuelas y centros comunitarios) está en capas-coe.json, sin capa propia: las escuelas se tildan una por una. Falta que el SAR diga cuáles son refugio */
+/* refugio (escuelas y centros comunitarios) está en capas-coe.json, sin capa propia: se tildan uno por uno. Falta que el SAR diga cuáles son refugio */
 caminos:['Caminos','<path d="M8 3L4 21M16 3l4 18M12 4v3M12 11v3M12 18v3"/>','<span><b>Año 2025, no hoy</b></span>'+ln('var(--ok)','Se podía pasar','')+ln('var(--alta)','Cortado','corte')+ln('var(--canal)','Canales y arroyos','fino')]};
 const DETALLE={salud:o=>o.c+'. Confirmar que esté abierto.',refugio:o=>o.c+'. No es centro de evacuados.',barrios:()=>'Barrio. Ubicación aproximada.',caminos:o=>(o.s?o.s+'. ':'')+(o.duda?'En 2025: dudoso, a confirmar.':o.paso?'En 2025 se podía pasar.':'En 2025 estaba cortado.')};
 const medioDe=l=>{let t=0,s=[];for(let i=1;i<l.length;i++){const d=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]);s.push(d);t+=d}t/=2;for(let i=0;i<s.length;i++){if(t<=s[i]){const f=t/s[i];return[l[i][0]+(l[i+1][0]-l[i][0])*f,l[i][1]+(l[i+1][1]-l[i][1])*f]}t-=s[i]}return l[0]};
@@ -753,9 +753,10 @@ function pintarFijo(){
   for(const[s,p,n]of REFS)FIJOS.push({p,n,d:s==='H'?'Hospital':s==='C'?'Centro de evacuados':'Palacio Municipal'});
   D.pasos.forEach((p,i)=>{const m=marca(g,p.p);el('rect',{x:-11,y:-11,width:22,height:22,rx:4,fill:'#fff',stroke:'#18201d','stroke-width':2.5},m);el('path',{d:'M-3.5-8V8M3.5-8V8M-7-5H7M-7 0H7M-7 5H7',stroke:'#18201d','stroke-width':2,'stroke-linecap':'round'},m);
     rotulo(m,p.p,p.n,[21,-20,21,0][i],3,[0,0,-10,36][i],1);m.classList.add('paso');FIJOS.push({paso:1,p:p.p,n:'Cruce '+p.n,d:p.duda?'Puente del tren, a confirmar.':'Cruce de la vía. No indica si está cortado.'})});
-  /* Plaza Mitre está a 90 m del Palacio Municipal: va en su lugar real, más chica con el mapa alejado y con el nombre al costado para no taparlo */
-  D.espera.forEach(p=>{const c=p.n==='Plaza Mitre',m=marca(g,p.p);if(c)m.classList.add('junto');el('circle',{r:10,fill:'#fff',stroke:'#18201d','stroke-width':3},m);el('circle',{r:3.5,fill:'#18201d'},m);
-    rotulo(m,p.p,p.n,c?0:20,2,c?56:0);FIJOS.push({p:p.p,n:p.n,d:'Punto de espera'})});
+  /* Plaza Mitre está a 90 m del Palacio Municipal: va en su lugar real, más chica con el mapa alejado y con el nombre al costado para no taparlo.
+     Es el RDC (recepción y partida) además de punto de espera: lleva el cuadrado negro con punto de la leyenda del SAR */
+  D.espera.forEach(p=>{const c=p.rdc,m=marca(g,p.p);if(c)m.classList.add('junto');el(...c?['rect',{x:-9,y:-9,width:18,height:18,rx:2,fill:'#fff',stroke:'#18201d','stroke-width':3}]:['circle',{r:10,fill:'#fff',stroke:'#18201d','stroke-width':3}],m);el('circle',{r:3.5,fill:'#18201d'},m);
+    rotulo(m,p.p,c?'RDC · '+p.n:p.n,c?0:20,c?2.5:2,c?74:0);FIJOS.push({p:p.p,n:c?'RDC · '+p.n:p.n,d:c?'Recepción y partida. También es punto de espera.':'Punto de espera'})});
 }
 function pintarCapa(){
   const g=$('g-capa'),gl=$('g-lineas');g.textContent='';gl.textContent='';ROT=ROT.filter(o=>o.pri>1);PUNTOS=[];svg.classList.toggle('con-capa',!!capa);svg.classList.toggle('con-caminos',capa==='caminos');
@@ -767,7 +768,7 @@ function pintarCapa(){
     el('circle',{r:5.5,fill:c,stroke:'var(--panel)','stroke-width':1.5,class:'punto'},m);
     const a=el('g',{class:'cerca'},m);el('circle',{r:10,fill:c,stroke:'var(--panel)','stroke-width':2},a);el('text',{fill:'var(--panel)'},a).textContent=LETRA[o.c]}
   $('nota').hidden=!capa;$('nota').innerHTML=capa?CAPAS[capa][2]:'';
-  $('capas').innerHTML=Object.entries(CAPAS).map(([k,c])=>`<button type="button" data-capa="${k}" aria-pressed="${capa===k}">${icono(c[1])}${c[0]}</button>`).join('')+`<button type="button" data-buscar aria-expanded="${!$('buscador').hidden}">${icono('<path d="M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17M12 6h8M12 12h8M12 18h8"/>')}<span class="largo">Barrios y escuelas</span><span class="corto">Lugares</span></button>`;
+  $('capas').innerHTML=Object.entries(CAPAS).map(([k,c])=>`<button type="button" data-capa="${k}" aria-pressed="${capa===k}">${icono(c[1])}${c[0]}</button>`).join('')+`<button type="button" data-buscar aria-expanded="${!$('buscador').hidden}">${icono('<path d="M4 6l1.500 1.500L8 5M4 12l1.500 1.500L8 11M4 18l1.500 1.500L8 17M12 6h8M12 12h8M12 18h8"/>')}<span class="largo">Barrios, escuelas y centros</span><span class="corto">Lugares</span></button>`;
   vista()}
 /* los nombres fijos se ven sólo sin capa prendida; los de barrios, si entran sin encimarse */
 /* ---------- incidentes muy cerca: una sola marca con la cantidad ----------
@@ -878,7 +879,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){globo=null;fijado=false;pone
   /* flechas del teclado: incidente anterior y siguiente */
   if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&sel&&!pide&&!pideEquipo&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&!e.target.closest?.('input,textarea,select')){e.preventDefault();saltar(e.key==='ArrowLeft'?-1:1)}});
 $('capas').addEventListener('click',e=>{if(e.target.closest('[data-buscar]'))return buscar($('buscador').hidden);const k=e.target.closest('button')?.dataset.capa;if(!k||!D)return;capa=capa===k?null:k;globo=null;fijado=false;pintarCapa();$('capas').querySelector(`[data-capa=${k}]`).focus({preventScroll:true})});
-/* ---------- barrios y escuelas a elección ----------
+/* ---------- barrios, escuelas y centros comunitarios a elección ----------
    Nada aparece solo: se ve en el mapa únicamente lo tildado. La elección queda guardada en este equipo (localStorage), no se comparte. */
 const llano=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
 const MARCADO='sar-coe-marcas';let LUG=[], VISIBLES=[], bTab='b';
@@ -886,13 +887,13 @@ try{const v=JSON.parse(localStorage.getItem(MARCADO)||'[]');if(Array.isArray(v))
 function armarLugares(){const v=new Set,suma=(t,n,p,d)=>{const id=t+':'+llano(n);if(!v.has(id)){v.add(id);LUG.push({id,t,n,p,d})}};
   for(const[k,a]of Object.entries(AREAS)){const q=POLIS[k][0];suma('b',a[0],[q.reduce((s,c)=>s+c[0],0)/q.length,q.reduce((s,c)=>s+c[1],0)/q.length],'Zona '+k)}
   for(const o of D.barrios||[])suma('b',o.n,o.p,'Barrio. Ubicación aproximada.');
-  for(const o of D.refugio||[])if(o.c==='Escuela')suma('e',o.n,o.p,'Escuela. Sin confirmar como refugio.');
+  for(const o of D.refugio||[])suma(o.c==='Escuela'?'e':'c',o.n,o.p,o.c+'. Sin confirmar como refugio.');
   LUG.sort((a,b)=>a.n.localeCompare(b.n,'es',{numeric:true}));VISIBLES=VISIBLES.filter(i=>v.has(i));pintarMarcas()}
 /* en el mapa va solo el ícono; el nombre aparece al pararse encima o al tocarlo */
-const DIBUJO={b:'<path d="M3 11.500l9-8 9 8M6 10v10h12V10"/>',e:'<path d="M2 9.500l10-5 10 5-10 5zM6 12v5c3 2.500 9 2.500 12 0v-5"/>'};
+const DIBUJO={b:'<path d="M3 11.500l9-8 9 8M6 10v10h12V10"/>',e:'<path d="M2 9.500l10-5 10 5-10 5zM6 12v5c3 2.500 9 2.500 12 0v-5"/>',c:'<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20c0-4 2.500-6.500 6.500-6.500s6.500 2.500 6.500 6.500M16 4.800a3.500 3.500 0 0 1 0 6.400M18.500 14c2 1 3 3 3 6"/>'}, QUE={b:['Barrio','Barrios','var(--barrio)'],e:['Escuela','Escuelas','var(--refu)'],c:['Centro comunitario','Centros','var(--ok)']};
 function pintarMarcas(){const g=$('g-marcas');g.textContent='';MARCAS=[];
   VISIBLES.forEach(id=>{const o=LUG.find(x=>x.id===id);if(!o)return;const m=marca(g,o.p);o.li=el('path',{stroke:'var(--ink)','stroke-width':1.5},m);o.ic=el('g',{},m);MARCAS.push(o);
-    el('circle',{r:8.5,fill:o.t==='e'?'var(--refu)':'var(--barrio)',stroke:'var(--panel)','stroke-width':1.5},o.ic);
+    el('circle',{r:8.5,fill:QUE[o.t][2],stroke:'var(--panel)','stroke-width':1.5},o.ic);
     el('g',{transform:'translate(-5.500,-5.700) scale(.46)',fill:'none',stroke:'var(--panel)','stroke-width':2.8,'stroke-linecap':'round','stroke-linejoin':'round'},o.ic).innerHTML=DIBUJO[o.t]});
   vista();const n=VISIBLES.length;$('b-nada').hidden=!n;$('b-nada').textContent=n===1?'Quitar el que está en el mapa':`Quitar los ${n} del mapa`}
 function guardarMarcas(){try{localStorage.setItem(MARCADO,JSON.stringify(VISIBLES))}catch(x){}pintarMarcas()}
@@ -910,12 +911,12 @@ function repintarLista(o){const L=$('b-lista'),f=[...L.querySelectorAll('.fila')
 function hallar(txt){const q=llano(txt);if(!q)return LUG.filter(o=>o.t===bTab).sort((a,b)=>VISIBLES.includes(b.id)-VISIBLES.includes(a.id));
   return LUG.map(o=>{const n=llano(o.n),i=(' '+n).indexOf(' '+q);return{o,r:n===q?0:i===0?1:i>0?2:n.replace(/ /g,'').includes(q.replace(/ /g,''))?3:9}}).filter(x=>x.r<9).sort((a,b)=>a.r-b.r).map(x=>x.o)}
 function pintarBusca(){const txt=$('b-texto').value,busca=!!llano(txt),L=$('b-lista'),h=hallar(txt);L.textContent='';L.scrollTop=0;$('b-tabs').hidden=busca;
-  for(const b of $('b-tabs').children){const n=VISIBLES.filter(i=>i[0]===b.dataset.t).length;b.setAttribute('aria-pressed',b.dataset.t===bTab);b.innerHTML=icono(DIBUJO[b.dataset.t])+(b.dataset.t==='e'?'Escuelas':'Barrios')+(n?` (${n})`:'')}
+  for(const b of $('b-tabs').children){const n=VISIBLES.filter(i=>i[0]===b.dataset.t).length;b.setAttribute('aria-pressed',b.dataset.t===bTab);b.innerHTML=icono(DIBUJO[b.dataset.t])+QUE[b.dataset.t][1]+(n?` (${n})`:'')}
   let ant=null;const hay=h.some(o=>VISIBLES.includes(o.id));
   for(const o of h){const si=VISIBLES.includes(o.id),l=document.createElement('div'),c=document.createElement('input'),s=document.createElement('button');
     if(!busca&&hay&&si!==ant){const t=document.createElement('h4');t.textContent=si?'En el mapa':'Sin mostrar';L.append(t)}ant=si;
     l.className='fila'+(si?' si':'');l.dataset.id=o.id;c.type='checkbox';c.checked=si;c.setAttribute('aria-label',`Mostrar ${o.n} en el mapa`);c.onchange=()=>tildar(o,c.checked);s.type='button';s.textContent=o.n;s.title='Ir a este lugar';s.onclick=()=>irLugar(o);l.append(c,s);
-    if(busca){const d=document.createElement('small');d.textContent=o.t==='e'?'Escuela':'Barrio';s.append(d)}L.append(l)}
+    if(busca){const d=document.createElement('small');d.textContent=QUE[o.t][0];s.append(d)}L.append(l)}
   if(!h.length){const p=document.createElement('p');p.textContent=LUG.length?'No lo encuentro. Probá con otra parte del nombre.':'No se pudo cargar la lista.';L.append(p)}}
 function buscar(si){$('buscador').hidden=!si;$('app').classList.toggle('buscando',si);const b=$('capas').querySelector('[data-buscar]');b.setAttribute('aria-expanded',si);$('b-texto').value='';if(!si)return b.focus({preventScroll:true});
   globo=null;fijado=false;ponerGlobo();if(innerWidth<=820&&$('app').classList.contains('con-lista'))guardarLista();pintarBusca();if(matchMedia('(hover:hover) and (pointer:fine)').matches)$('b-texto').focus()}

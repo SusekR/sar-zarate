@@ -7,6 +7,7 @@ Coordinación de rescates por inundación en Zárate: los equipos marcan inciden
 - Entrada: https://susekr.github.io/sar-zarate/
 - Campo (rescatistas): https://susekr.github.io/sar-zarate/campo/
 - COE: https://susekr.github.io/sar-zarate/coe/ (con `?ejemplo` muestra datos inventados sin conectarse)
+- Mapa Zárate–Lima (consulta): https://susekr.github.io/sar-zarate/mapa/
 
 ## Cómo está armado
 
@@ -14,9 +15,10 @@ HTML, CSS y JavaScript, sin bibliotecas ni compilación.
 
 | Archivo | Qué es |
 | --- | --- |
-| `index.html` | Entrada con dos botones |
+| `index.html` | Entrada con tres botones |
 | `campo/` | App del teléfono. `sw.js` la guarda para usarla sin señal |
 | `coe/` | Pantalla del COE, y los datos que comparte con Campo |
+| `mapa/` | Mapa Zárate–Lima. Cada capa es un archivo de `mapa/datos/` y se baja al prenderla. No usa la base de registros |
 | `nube.js` | Conexión con la base y cálculo de cómo va cada incidente. La usan las dos pantallas |
 | `base.json` | Mapa base |
 
