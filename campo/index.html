@@ -173,7 +173,7 @@ h1,h2,h3,p{margin:0}
 <div class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="h-tit" hidden></div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="../nube.js?v=11"></script>
+<script src="../nube.js?v=12"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
@@ -218,6 +218,10 @@ camino:['Camino cortado','<rect x="2" y="7" width="20" height="7" rx="1"/><path 
 otro:['Otro','<path d="M5 12v.01M12 12v.01M19 12v.01" stroke-width="4"/>']};
 /* la letra va siempre delante del nombre: así las nombra el equipo */
 const letraZona=k=>`${k} · ${AREAS[k][0]}`;
+const ZONAS=Object.fromEntries(Object.entries(AREAS).map(([k,a])=>[k,a[1].map(p=>p.map(deFoto))]));
+/* la zona de un incidente es la del lugar marcado, no la del equipo que lo marcó. Fuera de todas, i.area es null */
+const zonaLugar=l=>NUBE.zonaEn(aMarco(l),ZONAS,UM), zonaInc=i=>i.area?letraZona(i.area):'Fuera de las zonas';
+const zonaFrase=l=>{const r=zonaLugar(l);return r.z?'Zona '+letraZona(r.z):'Fuera de las zonas'+(r.m<5000?`. La más cercana: ${letraZona(r.cerca)}, a unos ${lejos(r.m)}`:'')};
 const EQUIPOS=NUBE.EQUIPOS;
 const PRIO={alta:'Alta',media:'Media',baja:'Baja'};
 const ESTADO={asignada:'Falta que respondas',camino:'En camino',curso:'En el lugar',resuelta:'Resuelto',cerrada:'Cerrado por el COE',vista:'Reabierto por el COE',descartada:'Descartado por el COE'};
@@ -250,7 +254,7 @@ function derivar(){
      "desde" es la hora de entrada según el servidor; hasta la primera conexión no se sabe y vale la elegida */
   if(sesion){ZONA=L.filter(e=>e.clase==='zona'&&mio(e.para)&&(!sesion.entrada||sesion.desde&&e.enviado>sesion.desde)).sort((a,b)=>a.enviado-b.enviado).pop()||null;sesion.area=ZONA?.zona||sesion.propia}
   for(const e of L){
-    if(e.clase==='incidente')todos.set(e.id,NUBE.nuevo(e));
+    if(e.clase==='incidente')todos.set(e.id,{...NUBE.nuevo(e),area:zonaLugar(e.lugar).z});
     else if(todos.has(e.ref))NUBE.aplicar(todos.get(e.ref),e);
   }
   /* "llegué" y "salí" valen para la zona actual. Una orden nueva, o irse a otra zona, obliga a llegar de nuevo */
@@ -287,7 +291,7 @@ function cambioZona(){elegido=cercano=null;poner('sesion',sesion).catch(()=>{});
 /* avisa una sola vez en cada teléfono lo que manda el COE, y le devuelve un acuse por equipo */
 let AVISADO=[];
 async function avisarCOE(n){
-  const q=i=>TIPOS[i.tipo][0].toLowerCase()+', zona '+letraZona(i.area),M=[],nuevo=async(e,txt,ver)=>{if(AVISADO.includes(e.id))return;
+  const q=i=>TIPOS[i.tipo][0].toLowerCase()+', '+(i.area?'zona '+letraZona(i.area):'fuera de las zonas'),M=[],nuevo=async(e,txt,ver)=>{if(AVISADO.includes(e.id))return;
     if(!EV.some(x=>x.id==='ent-'+e.id)&&!await registrar('entrega',{id:'ent-'+e.id,ref:e.id}))return;AVISADO.push(e.id);M.push([txt,ver])};
   if(ZONA)await nuevo(ZONA,'El COE te manda a la zona '+letraZona(ZONA.zona)+'.',null);
   for(const i of INC.values()){const e=i.eqs.get(sesion.equipo)?.e;if(e&&abierto(i))await nuevo(e,'El COE te manda a: '+q(i)+'.',i.id)}
@@ -411,7 +415,7 @@ const lejos=m=>m<1000?Math.max(50,Math.round(m/50)*50)+' m':(m/1000).toFixed(1).
 function ayudaCerca(l){const p=aMarco(l),S=D?.salud||[],de=(...c)=>S.filter(o=>c.includes(o.c)).map(o=>({n:o.n,p:o.p})),ref=k=>REFS.filter(x=>x[0]===k).map(x=>({n:x[2]==='Htal. Zonal'?'Hospital Zonal':x[2],p:x[1]}));
   return[['Centro de evacuados',ref('C')],['Hospital',ref('H')],['Salita',de('Salita')],['Bomberos',de('Bomberos')],['Policía o Prefectura',de('Policía y seguridad','Prefectura')]]
     .map(([q,v])=>v.map(o=>({...o,q,m:Math.hypot(o.p[0]-p[0],o.p[1]-p[1])*UM})).sort((a,b)=>a.m-b.m)[0]).filter(Boolean).sort((a,b)=>a.m-b.m)}
-const dirHTML=(l,z)=>{const d=direccion(l);return`<p class="dir" data-dir="${l.lat},${l.lon},${z||''}">${d?`<b>${esc(d.calle)}</b>${d.entre?`<span>${esc(d.entre)}</span>`:''}`:''}${z?`<span>Zona ${letraZona(z)}</span>`:''}</p>`};
+const dirHTML=(l,z)=>{const d=direccion(l);return`<p class="dir" data-dir="${l.lat},${l.lon},${z||''}">${d?`<b>${esc(d.calle)}</b>${d.entre?`<span>${esc(d.entre)}</span>`:''}`:''}${z?`<span>${zonaFrase(l)}</span>`:''}</p>`};
 const guardado=(u,f)=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).then(f,()=>{});
 guardado('../coe/calles.json',j=>{CA=j;document.querySelectorAll('[data-dir]').forEach(n=>{const[a,b,z]=n.dataset.dir.split(',');n.outerHTML=dirHTML({lat:+a,lon:+b},z)});dirCruz()});
 guardado('../coe/capas-coe.json',j=>{D=j});
@@ -427,11 +431,11 @@ const trazo=k=>AREAS[k][1].map(p=>'M'+p.map(deFoto).map(q=>q.join(',')).join('L'
 function queEntren(ps){const w=mapa.clientWidth||360,h=mapa.clientHeight||400,a={x0:30,x1:w-66,y0:78,y1:h-84},xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),
     k=Math.max((x1-x0)/Math.max(60,a.x1-a.x0),(y1-y0)/Math.max(50,a.y1-a.y0),.35);
   tocado=true;V.w=k*w;V.x=(x0+x1)/2-(a.x0+a.x1)/2*k;V.y=(y0+y1)/2-(a.y0+a.y1)/2*k;vista();puesto=firmaV()}
-function acomodar(){const i=INC.get(elegido);if(!i)return;const q=aMarco(i.lugar);queEntren([q,...(cercano?[cercano.p]:AREAS[i.area][1].flat().map(deFoto))])}
+function acomodar(){const i=INC.get(elegido);if(!i)return;const q=aMarco(i.lugar);queEntren([q,...(cercano?[cercano.p]:i.area?ZONAS[i.area].flat():[[q[0]-50,q[1]-50],[q[0]+50,q[1]+50]])])}
 function elegir(id,c){const i=INC.get(id);if(!i)return;if(!enMapa(aMarco(i.lugar)))return avisar('El lugar está fuera del mapa.');elegido=id;cercano=c||null;pintar();acomodar()}
 function soltarElegido(){elegido=cercano=null;pintar();encuadrar()}
 function pintarFoco(){const i=INC.get(elegido);if(!i)elegido=cercano=null;svg.classList.toggle('con-foco',!!i&&modo==='mapa');
-  $('p-foco').setAttribute('d',i&&i.area!==sesion.area?trazo(i.area):'');$('p-hueco').setAttribute('d',i?trazo(i.area):'');$('p-area').classList.toggle('foco',i?.area===sesion.area);
+  $('p-foco').setAttribute('d',i?.area&&i.area!==sesion.area?trazo(i.area):'');$('p-hueco').setAttribute('d',i?.area?trazo(i.area):'');$('p-area').classList.toggle('foco',i?.area===sesion.area);
   const g=$('g-cerca');g.textContent='';if(!i||!cercano)return;const a=aMarco(i.lugar),[x,y]=cercano.p;
   el('path',{d:`M${a}L${x} ${y}`,fill:'none',stroke:'var(--ink)','stroke-width':2,'stroke-dasharray':'2 6','stroke-linecap':'round','vector-effect':'non-scaling-stroke'},g);
   const m=el('g',{class:'esc','data-x':x,'data-y':y,transform:tr(x,y)},g);el('circle',{r:13,fill:'var(--panel)','fill-opacity':.7,stroke:'var(--ink)','stroke-width':3},m);el('circle',{r:4,fill:'var(--ink)'},m)}
@@ -453,7 +457,7 @@ function pintar(){
   const b=$('barra');
   if(modo==='ubicar')b.innerHTML='<p>¿Dónde es? Tocá el lugar o mové el mapa</p><p class="txt" id="cruz" style="margin:0;min-height:1.4em"></p><div class="fila"><button class="b" data-a="volver">Cancelar</button><button class="b pri" data-a="usar">Usar este lugar</button></div>';
   else{const O={asignada:0,camino:1,curso:2},a=[...INC.values()].filter(abierto).sort((x,y)=>O[comoVoy(x)]-O[comoVoy(y)]||y.t-x.t),i=INC.get(elegido)||a[0];
-    b.innerHTML=(cercano?`<p class="cer"><b>${esc(cercano.n)}</b><br>${cercano.q}, a ${lejos(cercano.m)} en línea recta</p>`:'')+(i?`<button class="b tarea${comoVoy(i)==='asignada'?' falta':''}" data-ver="${i.id}"><span>${TIPOS[i.tipo][0]} · ${letraZona(i.area)}</span><b>${estadoDe(i)}${!elegido&&a.length>1?' · hay '+(a.length-1)+' más':''}</b></button>`:'')+'<button class="b pri grande" data-a="nuevo">Marcar incidente</button><div class="fila">'+(elegido?'<button class="b" data-a="soltar">Volver a mi zona</button>':enZona?'<button class="b" data-a="sin_novedad">Sin novedad</button><button class="b" data-a="salida">Salí de la zona</button>':'<button class="b" data-a="llegada">Llegué a la zona</button>')+'</div>'}
+    b.innerHTML=(cercano?`<p class="cer"><b>${esc(cercano.n)}</b><br>${cercano.q}, a ${lejos(cercano.m)} en línea recta</p>`:'')+(i?`<button class="b tarea${comoVoy(i)==='asignada'?' falta':''}" data-ver="${i.id}"><span>${TIPOS[i.tipo][0]} · ${zonaInc(i)}</span><b>${estadoDe(i)}${!elegido&&a.length>1?' · hay '+(a.length-1)+' más':''}</b></button>`:'')+'<button class="b pri grande" data-a="nuevo">Marcar incidente</button><div class="fila">'+(elegido?'<button class="b" data-a="soltar">Volver a mi zona</button>':enZona?'<button class="b" data-a="sin_novedad">Sin novedad</button><button class="b" data-a="salida">Salí de la zona</button>':'<button class="b" data-a="llegada">Llegué a la zona</button>')+'</div>'}
 }
 $('barra').onclick=async e=>{
   const v=e.target.closest('[data-ver]');if(v)return hojaIncidente(v.dataset.ver);
@@ -523,7 +527,7 @@ function hojaIncidente(id){
   abrir(TIPOS[i.tipo][0],`<p><b style="color:var(--${i.prioridad})">Prioridad ${PRIO[i.prioridad].toLowerCase()}</b> · ${estadoDe(i)}</p>
   ${gente?`<p class="gente">${gente}</p>`:''}${i.nota?`<p>${esc(i.nota)}</p>`:''}
   ${i.apoyo?`<div class="radio" style="margin-top:12px">${pedi?'Pediste apoyo. Avisá también por radio.':esc(i.apoyo.equipo)+' pidió apoyo.'}</div>`:''}
-  <div class="bloque" data-ref="${id}"><h3>Dónde</h3>${dirHTML(i.lugar,i.area)}<button type="button" class="b" data-h="ver" style="width:100%;margin-top:10px">Ver en el mapa</button></div>
+  <div class="bloque" data-ref="${id}"><h3>Dónde</h3>${dirHTML(i.lugar,1)}<button type="button" class="b" data-h="ver" style="width:100%;margin-top:10px">Ver en el mapa</button></div>
   ${abierto(i)?`<div class="bloque"><h3>Cómo va</h3><div class="pila" style="margin-top:6px" data-ref="${id}">${y==='asignada'?B('camino','Voy en camino','pri grande'):y==='camino'?B('curso','Llegué al lugar','pri grande'):y==='resuelta'?B('curso','Sigo en el lugar'):''}${y==='resuelta'?'':B('resuelta','Resuelto',y==='curso'?'pri grande':'')}${pedi?B('noapoyo','Ya no necesito apoyo'):B('apoyo','Necesito apoyo','urge')}</div></div>`:''}
   ${otros.length?'<div class="bloque"><h3>Otros equipos</h3>'+otros.map(([n,x])=>`<p>${esc(n)}: ${x.estado==='asignada'?'avisado por el COE':ESTADO[x.estado].toLowerCase()}</p>`).join('')+'</div>':''}
   <details data-ref="${id}"><summary>Ayuda cerca</summary><div class="cerca-l">${ayudaCerca(i.lugar).map((c,k)=>`<button type="button" data-cerca="${k}"><small>${c.q}</small><b>${esc(c.n)}</b><span>${lejos(c.m)}</span></button>`).join('')}</div><p class="txt" style="margin-top:8px">En línea recta. Confirmá por radio que esté abierto.</p></details>
