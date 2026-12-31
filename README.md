@@ -18,7 +18,7 @@ HTML, CSS y JavaScript, sin bibliotecas ni compilación.
 | `index.html` | Entrada con tres botones |
 | `campo/` | App del teléfono. `sw.js` la guarda para usarla sin señal |
 | `coe/` | Pantalla del COE, y los datos que comparte con Campo |
-| `mapa/` | Mapa Zárate–Lima. Cada capa es un archivo de `mapa/datos/` y se baja al prenderla. Abre solo con la base. No usa la base de registros |
+| `mapa/` | Mapa Zárate–Lima. Cada capa es un archivo de `mapa/datos/` y se baja al prenderla. Abre con la base y la sección "Mayo 2025" (`abre`, en `SECCIONES`). No usa la base de registros |
 | `menu.js` | Botón del logo, para volver a la entrada o cambiar de pantalla. Lo usan las tres |
 | `nube.js` | Conexión con la base y cálculo de cómo va cada incidente. La usan las dos pantallas |
 | `base.json` | Mapa base |
