@@ -138,7 +138,7 @@ h1,h2,h3,p{margin:0}
 @media (prefers-reduced-motion:no-preference){.pulso{animation:p 2s ease-out infinite}@keyframes p{from{opacity:.5}to{opacity:.12}}}
 /* ---------- estilo del SAR y lo elegido en el mapa ---------- */
 .logo{flex:none;width:39px;height:36px;object-fit:cover;object-position:left;background:#fff;border-radius:7px}.logo.entero{display:block;width:210px;height:auto;padding:8px 10px;margin:0 auto 14px 0;border-radius:12px}
-.cab{border-bottom:0;box-shadow:0 1px 0 var(--line)}.cab .quien b{color:var(--accent);letter-spacing:-.01em}.cab .quien span{color:var(--ink);font-weight:600}.cab button{padding:4px 10px;background:var(--panel);color:var(--accent);border-radius:10px}
+.cab{border-bottom:0;box-shadow:0 1px 0 var(--line)}.cab .quien b{color:var(--accent);letter-spacing:-.01em}.cab .quien span{color:var(--ink);font-weight:600;white-space:normal;line-height:1.2;max-height:2.4em}.cab button{padding:4px 10px;background:var(--panel);color:var(--accent);border-radius:10px}
 :root[data-tema=oscuro] .prueba{background:#223047;color:#eef2f7}.prueba.corte,:root[data-tema=oscuro] .prueba.corte{background:#85600e;color:#fff}
 .barra{border-top:0;box-shadow:var(--flota);z-index:1}.b{border-width:1px;border-color:var(--borde);border-radius:12px;background:var(--panel);color:var(--accent)}.b.pri{border-color:var(--accent);background:var(--accent);color:var(--on-accent)}.b.urge{border-color:var(--alta);color:var(--alta)}.b.tarea{color:var(--ink);box-shadow:var(--reposo);border-color:var(--line)}.b.tarea.falta{border:2px solid var(--alta)}
 .gps,.zoom button{border-color:transparent;border-radius:10px;box-shadow:var(--reposo)}.zoom button{color:var(--accent)}
@@ -148,13 +148,16 @@ h1,h2,h3,p{margin:0}
 .gente{font-weight:700;font-size:17px;margin-top:8px!important}
 .cuerpo details{border-top:1px solid var(--line);margin-top:14px}.cuerpo summary{cursor:pointer;min-height:52px;display:flex;align-items:center;font-weight:700;list-style:none}.cuerpo summary::-webkit-details-marker{display:none}.cuerpo summary::after{content:"▾";margin-left:auto;font-size:18px}.cuerpo details[open] summary::after{content:"▴"}
 .cerca-l button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;width:100%;min-height:58px;padding:7px 0;border:0;border-top:1px solid var(--line);background:none;text-align:left}.cerca-l small{grid-column:1;font-size:14px;color:var(--muted)}.cerca-l b{grid-column:1}.cerca-l span{grid-column:2;grid-row:1/3;font-weight:700;white-space:nowrap}
-#velo{display:none;fill:var(--bg);opacity:.66;pointer-events:none}.con-foco #velo{display:block}.con-foco .inc:not(.foco){opacity:.32}.con-foco #g-ref .mk{opacity:.35}#p-foco{stroke-width:4}.con-foco #p-area:not(.foco){opacity:.5}
+#velo{display:none;fill:var(--bg);opacity:.66;pointer-events:none}.con-foco #velo{display:block}.con-foco .inc:not(.foco){opacity:.32}.con-foco #g-ref .mk{opacity:.35}
+/* el nombre del COE se lee siempre, también con el mapa alejado */
+.mk .sigla{font-size:13px;font-weight:800;fill:var(--ink);paint-order:stroke;stroke:var(--m-halo);stroke-width:4px;text-anchor:middle}
+.hoja header a.b{display:grid;place-items:center;text-decoration:none}#p-foco{stroke-width:4}.con-foco #p-area:not(.foco){opacity:.5}
 </style>
 </head>
 <body>
 <div id="app">
   <div class="cab">
-    <img class="logo" src="../coe/logo-sar.png" width="500" height="190" alt="SAR"><div class="quien"><b id="c-equipo">SAR Campo</b><span id="c-area"></span></div>
+    <button id="ir" data-aqui="campo"><img class="logo" src="../coe/logo-sar.png" width="500" height="190" alt="SAR"></button><div class="quien"><b id="c-equipo">SAR Campo</b><span id="c-area"></span></div>
     <button type="button" id="b-registro">Registro</button>
     <button type="button" id="b-menu">Menú</button>
   </div>
@@ -174,7 +177,8 @@ h1,h2,h3,p{margin:0}
 <div class="hoja" id="hoja" role="dialog" aria-modal="true" aria-labelledby="h-tit" hidden></div>
 <div class="aviso" id="aviso" role="status" aria-live="polite"></div>
 
-<script src="../nube.js?v=13"></script>
+<script src="../nube.js?v=14"></script>
+<script src="../menu.js?v=1"></script>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
@@ -391,8 +395,12 @@ async function cargarBase(){
     CALLES=b.labels.slice().sort((a,c)=>a[4]-c[4]).map(l=>{const t=el('text',{class:'calle'},$('g-calles'));t.textContent=l[3];t.style.display='none';return[t,l]});vista();
   }catch(e){avisar('No se cargaron las calles. El GPS y los incidentes funcionan igual.',null,true)}
 }
-for(const[s,[x,y],n]of REFS){const m=el('g',{class:'mk esc','data-x':x,'data-y':y},$('g-ref')),c=s==='H'?'#14639e':s==='C'?'#0b7a55':'#4a5560';
-  el('rect',{x:-9,y:-9,width:18,height:18,rx:3,fill:c,stroke:'#fff','stroke-width':1.500},m);el('text',{fill:'#fff'},m).textContent=s;el('text',{class:'nom',y:18},m).textContent=n}
+function pintarRefs(){$('g-ref').textContent='';for(const[s,[x,y],n]of REFS){const m=el('g',{class:'mk esc','data-x':x,'data-y':y,transform:tr(x,y)},$('g-ref')),c=s==='H'?'#14639e':s==='C'?'#0b7a55':'#4a5560';
+  el('rect',{x:-9,y:-9,width:18,height:18,rx:3,fill:c,stroke:'#fff','stroke-width':1.500},m);el('text',{fill:'#fff'},m).textContent=s;if(s==='▲')el('text',{class:'sigla',y:-18},m).textContent=n;else{const t=el('text',{class:'nom',y:18},m);t.textContent=n;t.style.display=K()<2?'':'none'}}}
+pintarRefs();
+/* puntos que el COE renombró o movió: se calcula en nube.js, igual que en el COE */
+const PTS=NUBE.puntosDe(REFS,null), dondeCae=l=>{const p=aMarco(l);return enMapa(p)?p:null};
+function corregirPuntos(){if(NUBE.corregir(PTS,EV,dondeCae))pintarRefs()}
 $('norte').style.transform='rotate(-56.5deg)';
 
 let POLIS=[];
@@ -452,7 +460,7 @@ function ayudaCerca(l){const p=aMarco(l),S=D?.salud||[],de=(...c)=>S.filter(o=>c
 const dirHTML=(l,z)=>{const d=direccion(l);return`<p class="dir" data-dir="${l.lat},${l.lon},${z||''}">${d?`<b>${esc(d.calle)}</b>${d.entre?`<span>${esc(d.entre)}</span>`:''}`:''}${z?`<span>${zonaFrase(l)}</span>`:''}</p>`};
 const guardado=(u,f)=>fetch(u).then(r=>{if(!r.ok)throw 0;return r.json()}).then(f,()=>{});
 guardado('../coe/calles.json',j=>{CA=j;document.querySelectorAll('[data-dir]').forEach(n=>{const[a,b,z]=n.dataset.dir.split(',');n.outerHTML=dirHTML({lat:+a,lon:+b},z)});dirCruz()});
-guardado('../coe/capas-coe.json',j=>{D=j});
+guardado('../coe/capas-coe.json',j=>{D=j;NUBE.puntosDe(REFS,D,PTS);corregirPuntos()});
 /* al mover el mapa para marcar un lugar, dice qué calle hay bajo la cruz */
 const centro=()=>aLatLon([V.x+V.w/2,V.y+V.w*mapa.clientHeight/mapa.clientWidth/2]);
 let relCruz;function dirCruz(){clearTimeout(relCruz);relCruz=setTimeout(()=>{const n=$('cruz');if(!n||modo!=='ubicar')return;const d=direccion(centro());n.textContent=d?[d.calle,d.entre].filter(Boolean).join(', '):''},120)}
@@ -477,7 +485,7 @@ function pintarFoco(){const i=INC.get(elegido);if(!i)elegido=cercano=null;svg.cl
 /* ---------- pantalla principal ---------- */
 let sesion=null, modo='mapa', borrador=null;
 function pintar(){
-  if(!sesion)return;
+  corregirPuntos();if(!sesion)return;
   $('c-equipo').textContent=sesion.equipo+' · '+sesion.nombre;
   $('c-area').textContent=letraZona(sesion.area);
   $('b-registro').textContent='Registro ('+(INC.size)+')';const p=pendientes();
@@ -513,10 +521,10 @@ function avisar(txt,acc,error,fijo){clearTimeout(reloj);const a=$('aviso');a.cla
 function limpiarAviso(){if(!$('aviso').classList.contains('error'))$('aviso').innerHTML=''}
 
 /* ---------- hojas ---------- */
-const hoja=$('hoja');let foco=null;
+const hoja=$('hoja'), INGRESO='SAR Campo';let foco=null;
 function abrir(tit,cuerpo,pie,cerrar='Cerrar'){
   const sc=hoja.dataset.tit===tit?hoja.querySelector('.cuerpo')?.scrollTop:0;if(hoja.hidden)foco=document.activeElement;
-  hoja.dataset.tit=tit;hoja.innerHTML=`<header><h2 id="h-tit" tabindex="-1">${tit}</h2>${cerrar?`<button type="button" class="b" data-h="cerrar">${cerrar}</button>`:''}</header><div class="cuerpo">${cuerpo}</div>${pie?`<div class="pie">${pie}</div>`:''}`;
+  hoja.dataset.tit=tit;hoja.innerHTML=`<header><h2 id="h-tit" tabindex="-1">${tit}</h2>${cerrar?`<button type="button" class="b" data-h="cerrar">${cerrar}</button>`:tit===INGRESO?'<a class="b" href="../index.html">Inicio</a>':''}</header><div class="cuerpo">${cuerpo}</div>${pie?`<div class="pie">${pie}</div>`:''}`;
   limpiarAviso();const nueva=hoja.hidden;hoja.hidden=false;$('app').inert=true;hoja.querySelector('.cuerpo').scrollTop=sc||0;if(nueva||!sc)$('h-tit').focus({preventScroll:true});
 }
 function cerrar(){hoja.hidden=true;hoja.dataset.tit='';$('app').inert=false;modo='mapa';pintar();if(falta)encuadrar();foco?.focus?.()}
@@ -611,7 +619,7 @@ function hojaMenu(){
 function hojaIngreso(){
   /* la primera vez no hay nada elegido: una zona puesta por defecto le llegaría al COE como si fuera cierta */
   modo='hoja';const s=sesion||previa||{nombre:'',equipo:'',area:''},nada=t=>`<option value="" disabled selected>${t}</option>`;
-  abrir('SAR Campo',`${previa?'<div class="radio" style="margin-bottom:12px">La app se actualizó. Confirmá tu equipo y tu zona.</div>':''}<img class="logo entero" src="../coe/logo-sar.png" width="500" height="190" alt="SAR, Cuerpo Argentino de Rescate"><p class="txt">Versión de prueba, sin contraseña. Lo que marques llega al COE y lo puede ver cualquiera que tenga el enlace: usá solo datos inventados.</p>
+  abrir(INGRESO,`${previa?'<div class="radio" style="margin-bottom:12px">La app se actualizó. Confirmá tu equipo y tu zona.</div>':''}<img class="logo entero" src="../coe/logo-sar.png" width="500" height="190" alt="SAR, Cuerpo Argentino de Rescate"><p class="txt">Versión de prueba, sin contraseña. Lo que marques llega al COE y lo puede ver cualquiera que tenga el enlace: usá solo datos inventados.</p>
   <label for="s-nombre">Tu nombre o un apodo</label><input id="s-nombre" type="text" autocomplete="off" maxlength="40" value="${esc(s.nombre)}">
   <label for="s-equipo">Equipo</label><select id="s-equipo">${s.equipo?'':nada('Elegí tu equipo')}${EQUIPOS.map(n=>`<option${n===s.equipo?' selected':''}>${n}</option>`).join('')}</select>
   <label for="s-area">Zona</label><select id="s-area">${s.area?'':nada('Elegí tu zona')}${Object.keys(AREAS).map(k=>`<option value="${k}"${k===s.area?' selected':''}>${letraZona(k)}</option>`).join('')}</select><p class="txt" style="margin-top:6px">El COE ve la zona que elegís. Si después te asigna otra, cambia sola y te avisa.</p>
@@ -653,6 +661,9 @@ function puntoAdentro(){const p=POLIS[0],xs=p.map(q=>q[0]),ys=p.map(q=>q[1]),x0=
 function alternarEjemplo(){ejemplo=!ejemplo;pos=null;gpsErr='';
   if(ejemplo){if(vigia!==null)navigator.geolocation?.clearWatch(vigia);vigia=null;ponerPos({...aLatLon(puntoAdentro()),acc:8,t:Date.now(),ej:true})}
   else{pintarYo();arrancarGPS()}}
+/* salir de Campo no pierde nada: la sesión, los registros y lo que se estaba cargando quedan en el teléfono. Pero solo Campo abre sin señal, y lo pendiente sale con Campo abierto */
+window.avisoIr=()=>{const p=pendientes(),t=p?`Hay ${p===1?'1 registro':p+' registros'} sin enviar. ${p===1?'Queda guardado y sale':'Quedan guardados y salen'} cuando vuelvas a esta pantalla con internet.`:'';
+  return!navigator.onLine?['Sin internet solo funciona esta pantalla. '+t,true]:conexion===false?['Parece que no hay internet: las otras pantallas pueden no abrir. '+t]:[t]};
 $('b-registro').onclick=hojaRegistro;$('b-menu').onclick=()=>hojaMenu();
 
 /* ---------- arranque ---------- */
@@ -664,7 +675,7 @@ if('serviceWorker'in navigator){tenia=!!navigator.serviceWorker.controller;
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)navigator.serviceWorker.getRegistration().then(r=>r?.update()).catch(()=>{})})}
 async function prepararOffline(){
   try{await navigator.serviceWorker.register('sw.js');await navigator.serviceWorker.ready;
-    const fs=['./index.html','./manifest.webmanifest','./icono-180.png','../base.json','../nube.js','../coe/calles.json','../coe/capas-coe.json','../coe/logo-sar.png','../coe/inter.woff2'];
+    const fs=['./index.html','./manifest.webmanifest','./icono-180.png','../base.json','../nube.js','../menu.js','../coe/calles.json','../coe/capas-coe.json','../coe/logo-sar.png','../coe/inter.woff2'];
     offline=(await Promise.all(fs.map(f=>caches.match(new URL(f,location.href).href)))).every(Boolean);
   }catch(e){offline=await caches?.match?.(new URL('./index.html',location.href).href).then(Boolean,()=>false)??false}
   if(hoja.dataset.tit==='Antes de salir'&&!hoja.hidden)hojaMenu();
@@ -678,7 +689,9 @@ function recuperar(){if(borrador&&!borrador.tipo&&!borrador.lugar)borrador=null;
   try{db=await abrirDB();EV=await tx('eventos','readonly',s=>s.getAll());
     /* lo que guardaron versiones anteriores a campo-16, enviado o sin enviar */
     const v=EV.filter(afuera).map(cuidar);if(v.length){EV=EV.map(cuidar);await tx('eventos','readwrite',s=>{for(const e of v)s.put(e)}).catch(()=>{})}
-    sesion=await leer('sesion');cursor=await leer('cursor')||null;borrador=await leer('borrador')||null;AVISADO=await leer('avisado')||[];if(sesion)sesion.propia??=sesion.area}
+    sesion=await leer('sesion');cursor=await leer('cursor')||null;
+    /* hasta campo-17 los cambios de puntos se recibían y se descartaban: una sola vez, se vuelve a leer todo desde el principio */
+    if(cursor&&!await leer('puntos'))cursor=null;await poner('puntos',1).catch(()=>{});borrador=await leer('borrador')||null;AVISADO=await leer('avisado')||[];if(sesion)sesion.propia??=sesion.area}
   catch(e){abrir('No se puede usar en este teléfono','<p>El navegador no permite guardar datos. Si está en modo privado o incógnito, abrí la página en modo normal.</p>','','');return}
   /* teléfonos que probaron la versión anterior, con equipos SAR 1 a SAR 10 */
   const viejo=/^SAR (\d+)$/.exec(sesion?.equipo);if(viejo){sesion.equipo=EQUIPOS[viejo[1]-1];poner('sesion',sesion).catch(()=>{})}
