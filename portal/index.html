@@ -26,8 +26,8 @@ h2 small{flex:none;margin-left:auto;padding:4px 9px;border-radius:99px;backgroun
 .que{display:flex;gap:14px;flex:1;padding:14px 14px 0}
 .que img{flex:none;width:132px;height:99px;border:1px solid var(--line);border-radius:8px}
 .que p{margin:0}
-.hacer{display:grid;grid-template-columns:2fr 3fr;gap:10px;padding:14px}
-.hacer>*{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:6px 8px;border:2px solid var(--c);border-radius:12px;font:inherit;font-size:18px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer}
+.hacer{display:grid;grid-template-columns:3fr 5fr;gap:10px;padding:14px}
+.hacer>*{display:flex;align-items:center;justify-content:center;gap:8px;min-height:54px;padding:6px 8px;border:2px solid var(--c);border-radius:12px;font:inherit;font-size:17px;font-weight:600;line-height:1.2;text-decoration:none;cursor:pointer}
 .hacer a{background:var(--c);color:#fff}
 .hacer button{background:#fff;color:var(--c)}
 .hacer button.si{background:var(--ok);border-color:var(--ok);color:#fff}
@@ -37,7 +37,7 @@ h2 small{flex:none;margin-left:auto;padding:4px 9px;border-radius:99px;backgroun
 .mano input{display:block;width:100%;min-height:48px;margin-top:6px;padding:8px 10px;border:1px solid var(--c);border-radius:8px;background:#fff;color:var(--ink);font:inherit;font-size:16px}
 footer{padding:4px 16px calc(18px + env(safe-area-inset-bottom));text-align:center;font-size:13px;color:var(--muted)}
 .oculto{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-@media (max-width:350px){.que img{width:104px;height:78px}.hacer>*{font-size:16px}}
+@media (max-width:350px){.que img{width:104px;height:78px}.hacer>*{font-size:16px;gap:6px;padding:6px 4px}h1{font-size:20px}}
 </style>
 </head>
 <body>
@@ -48,7 +48,7 @@ footer{padding:4px 16px calc(18px + env(safe-area-inset-bottom));text-align:cent
 <script>
 'use strict';
 /* Para sumar una página: agregar una entrada acá y su imagen de 480×360 en esta carpeta. Nada más.
-   color: que se distinga de los otros y se lea con letra blanca. icono: trazos en un cuadro de 24×24. prueba: muestra "Versión de prueba".
+   color: que se distinga de los otros y se lea con letra blanca. icono: trazos en un cuadro de 24×24. prueba: muestra "En prueba".
    La imagen no debe mostrar personas, incidentes reales ni alturas del río: queda fija y se vuelve vieja. Sin nombres de oficiales. */
 const PAGINAS=[
   {nombre:'Monitor de El Niño',que:'Altura de los ríos en cada ciudad, alertas y pronóstico para Zárate.',url:'https://susekr.github.io/monitor-sar-argentina/',
@@ -76,7 +76,7 @@ async function copiar(texto){
 }
 for(const p of PAGINAS){
   const a=document.createElement('article');a.style.setProperty('--c',p.color);
-  a.innerHTML=`<h2>${svg(p.icono)}<span></span>${p.prueba?'<small>Versión de prueba</small>':''}</h2><div class="que"><img width="480" height="360" alt=""><p></p></div><div class="hacer"><a>Abrir</a><button type="button">${COPIAR}</button></div>`;
+  a.innerHTML=`<h2>${svg(p.icono)}<span></span>${p.prueba?'<small>En prueba</small>':''}</h2><div class="que"><img width="480" height="360" alt=""><p></p></div><div class="hacer"><a>Abrir</a><button type="button">${COPIAR}</button></div>`;
   const $=s=>a.querySelector(s),b=$('button'),abrir=$('a');let vuelve;
   $('h2 span').textContent=p.nombre;$('p').textContent=p.que;$('img').src=p.imagen;
   abrir.href=p.url;abrir.setAttribute('aria-label','Abrir '+p.nombre);b.setAttribute('aria-label','Copiar enlace de '+p.nombre);
