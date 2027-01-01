@@ -41,6 +41,8 @@ Cuidados:
 - Dónde está una persona fuera del mapa no se guarda ni se envía (`posActual` y `cuidar`, en `campo/index.html`), y el COE la ignora si llega en un registro viejo.
 - El COE puede renombrar o mover los puntos de `coe/capas-coe.json`. Cada cambio es un registro de clase `punto` y vale el último, por la hora del servidor (`corregir`, en `nube.js`). El punto se reconoce por su nombre original: si ese nombre cambia en el archivo, se pierden sus cambios. "Empezar de cero" no los borra.
 - Los puntos con `"ruta":true` en `coe/capas-coe.json` se ven solo con Caminos prendido.
+- En `mapa/`, "Inundaciones por fecha" (`inf_*`) pinta el barrio entero que nombró un diario: no es hasta dónde llegó el agua. Cada barrio lleva su fuente. Uno sin ubicar se nombra en la nota de la capa, no se dibuja a ojo.
+- Los centros de evacuados (`evac`) son los de mayo de 2025, no los abiertos hoy. La Provincia y la pizarra del SAR los numeran distinto.
 - Una capa nueva de `mapa/` hay que sumarla a una sección de `SECCIONES`, en `mapa/index.html`, o no aparece en el panel.
 - Un campo nuevo en los registros hay que sumarlo en `limpiar`, dentro de `nube.js`, o se pierde.
 - `campo/` y `coe/` comparten código copiado (zonas, direcciones, ayuda cerca): si cambia en una, cambiarlo en la otra.
